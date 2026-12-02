@@ -10,10 +10,13 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
     const booking_id = formData.get("booking_id") as string;
 
-    await pool.query(`DELETE FROM bookings WHERE id = $1 AND tenant_id = $2`, [
-      booking_id,
-      guard.tenant.id,
-    ]);
+    const deleted = await pool.query(
+      `DELETE FROM bookings WHERE id = $1 AND tenant_id = $2`,
+      [booking_id, guard.tenant.id]
+    );
+    if (deleted.rowCount === 0) {
+      return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+    }
 
     return NextResponse.redirect(new URL("/bookings", req.url));
   } catch (err: any) {

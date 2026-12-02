@@ -25,8 +25,15 @@ export function isMainSiteHost(host: string | null | undefined) {
 export function slugFromHost(host: string | null | undefined): string | null {
   if (!host) return null;
   const normalized = host.toLowerCase().split(":")[0]; // strip port
-  if (isMainSiteHost(host)) return null;
-  // Match exactly one DNS label in front of `.solohub.nl`.
-  const m = normalized.match(/^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.solohub\.nl$/);
-  return m ? m[1] : null;
+  if (isMainSiteHost(host) || isMainSiteHost(normalized)) return null;
+  // Production: exactly one DNS label in front of `.solohub.nl`.
+  const prod = normalized.match(
+    /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.solohub\.nl$/
+  );
+  if (prod) return prod[1];
+  // Local smoke / manual Host testing: `{slug}.localhost`.
+  const local = normalized.match(
+    /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.localhost$/
+  );
+  return local ? local[1] : null;
 }

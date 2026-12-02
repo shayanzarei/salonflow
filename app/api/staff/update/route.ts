@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     const avatar_color = formData.get("avatar_color") as string;
     const bio = formData.get("bio") as string;
 
-    await pool.query(
+    const updated = await pool.query(
       `UPDATE staff SET
          name = $1,
          role = $2,
@@ -29,6 +29,9 @@ export async function POST(req: NextRequest) {
        WHERE id = $8 AND tenant_id = $9`,
       [name, role, email, phone, avatar_url, avatar_color, bio, staff_id, guard.tenant.id]
     );
+    if (updated.rowCount === 0) {
+      return NextResponse.json({ error: "Staff not found." }, { status: 404 });
+    }
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

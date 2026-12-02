@@ -125,6 +125,7 @@
 ## Auth probe — before / after (unauthenticated)
 
 Captured with `node scripts/probe-route-auth.mjs` against local `http://localhost:3000`.
+Re-verified 2026-12-02 after SEC pass + inventory live probe (all non-public inventoried routes → 401/403).
 
 | Probe | Before | After |
 |-------|--------|-------|

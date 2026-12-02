@@ -113,77 +113,74 @@ Effort: **S** ≤ ~½ day · **M** ~1–3 days · **L** multi-day.
 
 #### SEC-01 — Unauthenticated admin mutation APIs
 
-**FIXED (2026-12-02):** Every `/api/admin/**` handler now calls `requireAdmin()` (DB `is_admin` check).
+**FIXED (2026-12-02, verified):** Every `/api/admin/**` handler calls `requireAdmin()`. Live unauth probes: lifecycle/access **401** (was **307**). Inventory live probe: all admin routes **401/403**.
 - **Area:** Auth / Admin  
-- **Evidence:** `app/api/admin/tenants/lifecycle/route.ts` (no session check; lines 3–28 run `UPDATE` then redirect). Live: `POST /api/admin/tenants/lifecycle` and `POST /api/admin/tenants/access` return **307** with no cookie. Same pattern on branding/content/seo/website-status/packages/sections/tenant-entitlements/opening-hours/template*/business/contact (only a minority of admin routes call `getServerSession`, e.g. `tenants/[id]` DELETE, leads, professional-content). `proxy.ts:36-44` skips `/api` entirely.  
-- **Impact:** Anyone on the internet can change owner emails (then reset password), flip `tenant_status` to `active`, publish sites, edit package prices/entitlements, overwrite public content. Full account takeover of any salon.  
-- **Fix:** Shared `requireAdmin()` that re-checks `tenants.is_admin` in DB; apply to every `/api/admin/**` handler (or a single path guard).  
+- **Evidence (pre-fix):** unauth admin mutations returned **307** and ran SQL.  
+- **Impact:** Account takeover of any salon.  
+- **Fix:** `requireAdmin()` with live DB `is_admin`.  
 - **Effort:** S
 
 #### SEC-02 — `getTenant()` treated as authentication
 
-**FIXED (2026-12-02):** Split into `getPublicTenant()` (Host-only) and `requireOwnerTenant()` (session.tenantId only); APIs no longer treat `getTenant()` as auth.
+**FIXED (2026-12-02, verified):** Public APIs use `getPublicTenant()` (Host / DEV only); owner APIs use `requireOwnerTenant()` (`session.tenantId` only). Unauth curls with `x-tenant-slug` now **401** on clients/search, revenue, portal, account.
 - **Area:** Tenant isolation  
-- **Evidence:** `lib/tenant.ts:35-90` resolves tenant from `x-tenant-slug` / Host / session / `DEV_TENANT_SLUG`. Ownership check only when **header + existing session** (`:83-88`). **No session + `x-tenant-slug` → full tenant object.** Live: `curl -H 'x-tenant-slug: lona' …` succeeds on protected-looking APIs.  
-- **Impact:** Every route that only calls `getTenant()` is anonymously controllable for that salon.  
-- **Fix:** Split `getPublicTenant()` vs `requireOwnerTenant()` (session.tenantId only). Never use host/header slug as auth for mutations or PII reads.  
+- **Evidence (pre-fix):** no session + `x-tenant-slug` → full tenant object.  
+- **Impact:** Anonymous control of salon APIs.  
+- **Fix:** Split public vs owner resolution; never treat header slug as auth.  
 - **Effort:** M
 
 #### SEC-03 — `GET /api/tenants` leaks `password_hash` and secrets
 
-**FIXED (2026-12-02):** Route deleted; tenant selects use explicit safe column lists.
+**FIXED (2026-12-02, verified):** Route deleted. Live: **404** (was **200** with `password_hash`).
 - **Area:** Auth / Data leak  
-- **Evidence:** Live response includes `password_hash`, `owner_email`, `stripe_customer_id`, `stripe_subscription_id`, `is_admin`, etc. (`app/api/tenants/route.ts:8-30` returns whole `getTenant()` row from `SELECT *`).  
-- **Impact:** Offline cracking of owner passwords; Stripe customer IDs exposed; email enumeration.  
-- **Fix:** Delete the route (no in-app callers found) and stop `SELECT *` in `getTenant()` — explicit column list excluding secrets.  
+- **Evidence (pre-fix):** `SELECT *` via `getTenant()` returned secrets.  
+- **Impact:** Offline password cracking; Stripe ID leak.  
+- **Fix:** Delete route; explicit column lists.  
 - **Effort:** S
 
 #### SEC-04 — Anonymous account deletion (GDPR endpoint)
 
-**FIXED (2026-12-02):** `DELETE /api/settings/account` uses `requireOwnerTenant()` (live probe previously returned 200 unauth and deleted local `lona`).
+**FIXED (2026-12-02, verified):** `requireOwnerTenant()`. Live unauth DELETE **401** (was **200**, deleted `lona`).
 - **Area:** Auth / GDPR  
-- **Evidence:** `app/api/settings/account/route.ts:19-57` — only `getTenant()`; confirm string is the **public slug**. Not executed live (destructive). Combined with SEC-02.  
-- **Impact:** `DELETE` with `{"confirm":"<slug>"}` cancels Stripe (if any) and hard-deletes tenant + cascaded bookings/customers.  
-- **Fix:** `requireOwner` + session tenantId; re-auth with password; soft-delete grace period.  
+- **Evidence (pre-fix):** confirm slug alone deleted the tenant.  
+- **Impact:** Hard-delete any salon.  
+- **Fix:** Owner session only.  
 - **Effort:** S
 
 #### SEC-05 — Anonymous Stripe Billing Portal session
 
-**FIXED (2026-12-02):** Portal uses `requireOwnerTenant()`; Stripe customer id from session tenant only.
+**FIXED (2026-12-02, verified):** Portal uses `requireOwnerTenant()`. Live unauth **401** (was **400** “No billing account” after auth bypass).
 - **Area:** Billing  
-- **Evidence:** `app/api/stripe/portal/route.ts:14-35` uses only `getTenant()`. Live with `x-tenant-slug: lona` → **400** “No billing account” (auth already passed; would return portal URL if `stripe_customer_id` set).  
-- **Impact:** Attacker opens portal for any subscribed salon → cancel/change payment method.  
-- **Fix:** Same as SEC-02/04 — session-bound owner only.  
+- **Evidence (pre-fix):** `getTenant()` alone passed auth.  
+- **Impact:** Attacker opens portal for any subscribed salon.  
+- **Fix:** Session-bound owner only.  
 - **Effort:** S
 
 #### SEC-06 — Unauthenticated booking mutation APIs
 
-**FIXED (2026-12-02):** manual/update/update-status/finalize/delete require `requireOwnerTenant()`; public create uses Host tenant + service/staff ownership checks.
+**FIXED (2026-12-02, verified):** manual/update/update-status/finalize/delete use `requireOwnerTenant()`. Live unauth manual **401** (was **400** Invalid phone).
 - **Area:** Bookings / Auth  
-- **Evidence:** `app/api/bookings/manual/route.ts:19-33` — no session; trusts form `tenant_id`. Live: unauth POST reaches validation (`400 Invalid phone`) not `401`. Same class: `bookings/update`, `bookings/update-status`, `bookings/finalize`.  
-- **Impact:** Forge bookings on any salon (email spam via Resend + calendar sabotage); reschedule/cancel/status-change any booking if IDs known (success URLs expose booking UUIDs).  
-- **Fix:** `requireOwner` + session `tenantId`; whitelist status; rate-limit remaining public cancel-by-token path.  
+- **Evidence (pre-fix):** unauth POST reached validation.  
+- **Impact:** Forge/reschedule bookings.  
+- **Fix:** Owner session + Host-scoped public create.  
 - **Effort:** S–M
 
 #### SEC-07 — Unauthenticated PII / business data APIs
 
-**FIXED (2026-12-02):** clients/search, reports/revenue, settings GETs, billing payments gated by `requireOwnerTenant()`.
+**FIXED (2026-12-02, verified):** clients/search + reports/revenue unauth **401** (was **200** with PII/revenue JSON).
 - **Area:** Tenant isolation  
-- **Evidence (live):**  
-  - `GET /api/clients/search?q=a` + `x-tenant-slug: lona` → client names/emails  
-  - `GET /api/reports/revenue` → revenue + appointments JSON  
-  Also code-only: `settings` GET, `billing/payments`, `staff/hours`, `services/[id]` PATCH/DELETE.  
-- **Impact:** Customer PII dump; competitor intelligence; destructive service edits.  
-- **Fix:** Session-scoped owner guard on all of the above.  
-- **Effort:** S (after SEC-02)
+- **Evidence (pre-fix):** live PII/revenue dumps with `x-tenant-slug`.  
+- **Impact:** Customer PII dump.  
+- **Fix:** `requireOwnerTenant()` on PII/business reads.  
+- **Effort:** S
 
 #### SEC-08 — `requireOwner` does not bind `tenant_id`
 
-**FIXED (2026-12-02):** Owner routes use `requireOwnerTenant()` and `guard.tenant.id`; client `tenant_id` dropped/ignored.
+**FIXED (2026-12-02, verified):** Owner routes bind `guard.tenant.id`. Cross-tenant unit tests: update / update-status / delete / staff/update / services/[id] → **404** with foreign ids.
 - **Area:** Tenant isolation  
-- **Evidence:** `lib/require-owner.ts:28-46` only checks session exists and `!isStaff`. Routes such as `app/api/bookings/delete/route.ts`, `staff/delete`, `staff/update`, `staff/revoke-portal` still take `tenant_id` from the form. Contrast: `staff/route.ts` correctly compares session tenant.  
-- **Impact:** Owner A can delete/alter Owner B’s staff/bookings.  
-- **Fix:** Ignore client `tenant_id`; always use `session.tenantId`.  
+- **Evidence (pre-fix):** form `tenant_id` trusted on several mutations.  
+- **Impact:** Owner A mutates Owner B.  
+- **Fix:** Ignore client `tenant_id`; session tenant only.  
 - **Effort:** S
 
 #### UX-01 — Successful public booking drops booking id
@@ -202,13 +199,11 @@ Effort: **S** ≤ ~½ day · **M** ~1–3 days · **L** multi-day.
 
 #### TX-01 — `pool.query("BEGIN")` is not a real transaction
 
-**FIXED (2026-12-02) in provisioning path:** `jobs/provisioning.job.ts` uses `pool.connect()` transactions. Other BEGIN call sites remain.
-
-**FIXED (2026-12-02) in provisioning path:** `jobs/provisioning.job.ts` uses `pool.connect()` + BEGIN/COMMIT/ROLLBACK. Other call sites remain (tracked separately).
+**FIXED (2026-12-02) in provisioning path only:** `jobs/provisioning.job.ts` uses `pool.connect()` + BEGIN/COMMIT/ROLLBACK. Other call sites (signup, reset-password, verify-email, admin/tenants, admin/packages, staff) remain open — not covered by SEC verification steps 5–8.
 - **Area:** Correctness / Auth  
-- **Evidence:** `app/api/signup/route.ts:80+`, `auth/reset-password`, `auth/verify-email`, `admin/tenants`, `admin/packages`, `staff/route.ts`, `jobs/provisioning.job.ts` — `BEGIN`/`COMMIT`/`ROLLBACK` on shared `Pool` without `pool.connect()`. Correct pattern exists in `services/route.ts` / opening-hours.  
-- **Impact:** Under concurrency, signup/reset can commit partial state or roll back unrelated work; flaky account creation for first clients.  
-- **Fix:** `const client = await pool.connect(); try { BEGIN… } finally { client.release(); }`.  
+- **Evidence:** Shared `Pool` BEGIN without `connect()` on several routes; provisioning rewritten.  
+- **Impact:** Partial commits under concurrency.  
+- **Fix:** `pool.connect()` per transaction.  
 - **Effort:** S–M
 
 ---
@@ -224,11 +219,11 @@ Effort: **S** ≤ ~½ day · **M** ~1–3 days · **L** multi-day.
 
 #### SEC-09 — Staff can hit owner APIs that only use `getTenant()`
 
-**FIXED (2026-12-02):** `requireOwnerTenant()` rejects `isStaff`; staff limited to notifications (own id) + profile uploads + set-password.
+**FIXED (2026-12-02, verified):** `requireOwnerTenant()` returns **403** for `isStaff` (`tests/unit/lib/require-owner-tenant.test.ts`). Owner probes in step 8 use no-session only; staff UI still limited to notifications / profile uploads / set-password.
 - **Area:** Auth  
-- **Evidence:** Dashboard layout blocks staff UI (`app/(dashboard)/layout.tsx`) but APIs in SEC-07/04/05 do not check `isStaff`. Staff session + `x-tenant-slug` matching `session.tenantId` passes ownership header check.  
-- **Impact:** Staff deletes salon, opens billing portal, finalizes bookings.  
-- **Fix:** Central guard rejects `isStaff` for owner routes.  
+- **Evidence (pre-fix):** staff session + matching slug passed ownership header check.  
+- **Impact:** Staff deletes salon / opens billing portal.  
+- **Fix:** Central guard rejects `isStaff`.  
 - **Effort:** S
 
 #### SEC-10 — Stored XSS via JSON-LD

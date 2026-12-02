@@ -86,12 +86,14 @@ export function GalleryManager({
         <form onSubmit={addItem} className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ImageUploadField
+              purpose="gallery"
               label="Before image"
               value={beforeUrl}
               onChange={setBeforeUrl}
               hint="Upload the before photo"
             />
             <ImageUploadField
+              purpose="gallery"
               label="After image"
               value={afterUrl}
               onChange={setAfterUrl}

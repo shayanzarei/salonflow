@@ -5,6 +5,14 @@ import { RefreshIcon, UploadCloudIcon } from "@/components/ui/Icons";
 import { ImageCropperModal } from "@/components/ui/ImageCropperModal";
 import { compressImage } from "@/lib/compress-image";
 
+export type ImageUploadPurpose =
+  | "profile"
+  | "gallery"
+  | "branding"
+  | "logo"
+  | "service"
+  | "other";
+
 interface ImageUploadFieldProps {
   /** Optional form field name to include as hidden input */
   name?: string;
@@ -37,7 +45,7 @@ interface ImageUploadFieldProps {
   minSourceHeight?: number;
 
   /**
-   * Run a browser-side compression pass before posting to /api/uploads.
+   * Run a browser-side compression pass before posting to the upload endpoint.
    * Defaults to true. Files that are already small (<256 KB), animated GIFs,
    * SVGs, and PNGs with transparency are auto-bypassed inside compressImage —
    * see lib/compress-image.ts for the full bypass rules. Pass `false` if a
@@ -45,6 +53,11 @@ interface ImageUploadFieldProps {
    * exact source bytes matter).
    */
   compress?: boolean;
+
+  /** Upload endpoint. Defaults to /api/uploads; admin editors pass /api/admin/uploads. */
+  uploadUrl?: string;
+  /** What the image is for. Staff sessions may only upload "profile". */
+  purpose?: ImageUploadPurpose;
 }
 
 export function ImageUploadField({
@@ -60,6 +73,8 @@ export function ImageUploadField({
   minSourceWidth,
   minSourceHeight,
   compress = true,
+  uploadUrl = "/api/uploads",
+  purpose = "other",
 }: ImageUploadFieldProps) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,7 +134,8 @@ export function ImageUploadField({
 
       const fd = new FormData();
       fd.append("file", toUpload);
-      const res = await fetch("/api/uploads", { method: "POST", body: fd });
+      fd.append("purpose", purpose);
+      const res = await fetch(uploadUrl, { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error ?? "Upload failed.");

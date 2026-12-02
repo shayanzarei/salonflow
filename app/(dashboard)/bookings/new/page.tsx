@@ -34,7 +34,6 @@ export default async function NewBookingPage() {
         services={servicesResult.rows}
         staffList={staffResult.rows}
         brand={tenant.primary_color ?? 'var(--color-brand-600)'}
-        tenantId={tenant.id}
       />
     </div>
   );

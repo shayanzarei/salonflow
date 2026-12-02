@@ -99,11 +99,16 @@ export type DashboardChromeSection = {
   planLineTemplate: string;
 };
 
+export type DashboardCreditManagementSection = {
+  nextAction: string;
+};
+
 export type DashboardSection = {
   bookings: DashboardBookingsSection;
   customers: DashboardCustomersSection;
   reports: DashboardReportsSection;
   chrome: DashboardChromeSection;
+  creditManagement: DashboardCreditManagementSection;
 };
 
 export const dashboardEn: DashboardSection = {
@@ -208,6 +213,9 @@ export const dashboardEn: DashboardSection = {
     openNavMenu: "Open navigation menu",
     planLineTemplate: "{tier} Plan",
   },
+  creditManagement: {
+    nextAction: "Next action",
+  },
 };
 
 export const dashboardNl: DashboardSection = {
@@ -311,5 +319,8 @@ export const dashboardNl: DashboardSection = {
     closeNavMenu: "Navigatiemenu sluiten",
     openNavMenu: "Navigatiemenu openen",
     planLineTemplate: "{tier}-abonnement",
+  },
+  creditManagement: {
+    nextAction: "Volgende actie",
   },
 };

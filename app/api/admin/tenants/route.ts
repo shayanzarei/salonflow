@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/require-admin";
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import bcrypt from 'bcryptjs';
@@ -17,6 +18,9 @@ function buildSetupUrl(request: NextRequest, token: string) {
 }
 
 export async function POST(req: NextRequest) {
+  const guard = await requireAdmin();
+  if (guard.error) return guard.error;
+
   try {
     const formData = await req.formData();
 

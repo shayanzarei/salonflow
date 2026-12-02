@@ -13,7 +13,6 @@ interface Activity {
 
 export default function PortalAccessTab({
   staffId,
-  tenantId,
   staffEmail,
   staffName,
   hasPortal,
@@ -21,7 +20,6 @@ export default function PortalAccessTab({
   activity,
 }: {
   staffId: string;
-  tenantId: string;
   staffEmail: string;
   staffName: string;
   hasPortal: boolean;
@@ -40,7 +38,7 @@ export default function PortalAccessTab({
       const res = await fetch("/api/staff/send-setup-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ staffId, tenantId }),
+        body: JSON.stringify({ staffId }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
@@ -67,7 +65,6 @@ export default function PortalAccessTab({
       return;
     const fd = new FormData();
     fd.append("staff_id", staffId);
-    fd.append("tenant_id", tenantId);
     await fetch("/api/staff/revoke-portal", { method: "POST", body: fd });
     window.location.reload();
   }

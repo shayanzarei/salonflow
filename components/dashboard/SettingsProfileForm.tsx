@@ -96,6 +96,7 @@ export function SettingsProfileForm({
         <div className="mt-5 space-y-4">
           <ImageUploadField
             name="logo_url"
+            purpose="logo"
             label="Logo"
             value={logoUrl}
             onChange={setLogoUrl}
@@ -214,6 +215,7 @@ export function SettingsProfileForm({
 
             <ImageUploadField
               name="hero_image_url"
+              purpose="branding"
               label="Hero image"
               value={heroUrl}
               onChange={setHeroUrl}
@@ -222,6 +224,7 @@ export function SettingsProfileForm({
 
             <ImageUploadField
               name="about_image_url"
+              purpose="branding"
               label="About section image"
               value={aboutImageUrl}
               onChange={setAboutImageUrl}

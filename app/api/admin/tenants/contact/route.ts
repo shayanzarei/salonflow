@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/require-admin";
 import pool from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -8,6 +9,9 @@ import { NextRequest, NextResponse } from "next/server";
  * absent values rather than rendering `""`.
  */
 export async function POST(req: NextRequest) {
+  const guard = await requireAdmin();
+  if (guard.error) return guard.error;
+
   try {
     const formData = await req.formData();
     const tenantId = formData.get("tenant_id") as string;

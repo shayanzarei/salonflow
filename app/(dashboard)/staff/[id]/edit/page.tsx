@@ -40,7 +40,6 @@ export default async function StaffEditPage({
 
       <StaffEditForm
         staffId={id}
-        tenantId={tenant.id}
         brand={tenant.primary_color ?? 'var(--color-brand-600)'}
         hasPortal={!!member.password_hash}
         initial={{

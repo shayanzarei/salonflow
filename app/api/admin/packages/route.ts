@@ -1,8 +1,12 @@
+import { requireAdmin } from "@/lib/auth/require-admin";
 import { PACKAGE_ENTITLEMENTS, type PackageId } from "@/config/packages";
 import pool from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
+  const guard = await requireAdmin();
+  if (guard.error) return guard.error;
+
   try {
     const formData = await req.formData();
     const packageId = formData.get("package_id") as PackageId | null;

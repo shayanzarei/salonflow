@@ -264,6 +264,8 @@ export function ProfessionalContentForm({
             <div key={i} className="space-y-3 rounded-md border border-ink-100 p-3">
               <p className="text-caption font-medium text-ink-500">Column {i + 1}</p>
               <ImageUploadField
+                uploadUrl="/api/admin/uploads"
+                purpose="branding"
                 label="Icon"
                 hint="Optional — leave empty for the built-in ornament."
                 value={item.iconUrl}
@@ -323,6 +325,8 @@ export function ProfessionalContentForm({
             hint="Optional attribution shown under the quote."
           />
           <ImageUploadField
+            uploadUrl="/api/admin/uploads"
+            purpose="branding"
             label="Background image"
             hint="Optional — falls back to a tinted band."
             value={content.testimonial.backgroundImageUrl}
@@ -374,6 +378,8 @@ export function ProfessionalContentForm({
             onChange={(v) => mutate((c) => { c.newsletter.successMessage = v; })}
           />
           <ImageUploadField
+            uploadUrl="/api/admin/uploads"
+            purpose="branding"
             label="Background image"
             hint="Optional — falls back to a tinted band."
             value={content.newsletter.backgroundImageUrl}
@@ -499,6 +505,8 @@ export function ProfessionalContentForm({
                   </button>
                 </div>
                 <ImageUploadField
+                  uploadUrl="/api/admin/uploads"
+                  purpose="branding"
                   label="Logo"
                   value={cert.imageUrl}
                   onChange={(url) =>

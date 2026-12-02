@@ -57,7 +57,6 @@ export default async function NewStaffPage({
           </div>
         ) : null}
         <form action="/api/staff" method="POST" className="space-y-5">
-          <input type="hidden" name="tenant_id" value={tenant.id} />
 
           <Input
             id="staff-name"

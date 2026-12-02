@@ -159,6 +159,7 @@ export function AddServiceForm({
                * because both feed the same service-card box on /book.
                */}
               <ImageUploadField
+                purpose="service"
                 name="image_url"
                 label="Service image (optional)"
                 value={imageUrl}

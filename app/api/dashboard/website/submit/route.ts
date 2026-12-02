@@ -1,13 +1,13 @@
-import { requireOwner } from "@/lib/require-owner";
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import pool from "@/lib/db";
 import { sendWhatsAppNotification } from "@/lib/notify/whatsapp";
 import { NextResponse } from "next/server";
 
 export async function POST() {
-  const guard = await requireOwner();
+  const guard = await requireOwnerTenant();
   if (guard.error) return guard.error;
 
-  const tenantId = guard.session.tenantId;
+  const tenantId = guard.tenant.id;
 
   const [tenantResult, serviceResult, staffResult, salonHoursResult] = await Promise.all([
     pool.query(

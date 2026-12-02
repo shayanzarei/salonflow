@@ -2,7 +2,7 @@ import { passwordResetEmail } from "@/lib/emails/password-reset";
 import { sendEmail } from "@/lib/emails/send";
 import { staffInviteOwnerNoticeEmail } from "@/lib/emails/staff-invite-owner";
 import pool from "@/lib/db";
-import { requireOwner } from "@/lib/require-owner";
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -23,22 +23,19 @@ function redirectWithError(request: NextRequest, message: string) {
 }
 
 export async function POST(req: NextRequest) {
-  const guard = await requireOwner();
+  const guard = await requireOwnerTenant();
   if (guard.error) return guard.error;
 
-  const ownerTenantId = guard.session.tenantId as string;
+  const tenant = guard.tenant;
+  const tenantId = tenant.id;
 
   try {
     const formData = await req.formData();
 
-    const tenant_id = (formData.get("tenant_id") as string)?.trim();
     const name = (formData.get("name") as string)?.trim();
     const role = (formData.get("role") as string)?.trim();
     const email = (formData.get("email") as string)?.trim().toLowerCase();
 
-    if (tenant_id !== ownerTenantId) {
-      return redirectWithError(req, "Something went wrong. Please try again.");
-    }
     if (!name || !role || !email) {
       return redirectWithError(req, "Please fill in all fields.");
     }
@@ -51,7 +48,7 @@ export async function POST(req: NextRequest) {
        FROM staff
        WHERE tenant_id = $1 AND LOWER(email) = LOWER($2)
        LIMIT 1`,
-      [tenant_id, email]
+      [tenantId, email]
     );
     if (dup.rows[0]?.has_password) {
       return redirectWithError(
@@ -66,21 +63,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const tenantRow = await pool.query(
-      `SELECT name, owner_email FROM tenants WHERE id = $1 LIMIT 1`,
-      [tenant_id]
-    );
-    const salonName = (tenantRow.rows[0]?.name as string) ?? "Your salon";
-    const ownerEmail =
-      (tenantRow.rows[0]?.owner_email as string | null)?.trim().toLowerCase() ??
-      null;
+    const salonName = tenant.name ?? "Your salon";
+    const ownerEmail = tenant.owner_email?.trim().toLowerCase() ?? null;
 
     await pool.query("BEGIN");
     const insertStaff = await pool.query(
       `INSERT INTO staff (tenant_id, name, role, email)
        VALUES ($1, $2, $3, $4)
        RETURNING id`,
-      [tenant_id, name, role, email]
+      [tenantId, name, role, email]
     );
     const staffId = insertStaff.rows[0].id as string;
 
@@ -89,7 +80,7 @@ export async function POST(req: NextRequest) {
     await pool.query(
       `INSERT INTO staff_invite_tokens (staff_id, tenant_id, token_hash, expires_at)
        VALUES ($1, $2, $3, NOW() + ($4::text || ' minutes')::interval)`,
-      [staffId, tenant_id, tokenHash, String(INVITE_TOKEN_TTL_MINUTES)]
+      [staffId, tenantId, tokenHash, String(INVITE_TOKEN_TTL_MINUTES)]
     );
     await pool.query("COMMIT");
 

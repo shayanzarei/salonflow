@@ -24,7 +24,15 @@ export default async function TenantOverviewPage({
   const { id } = await params;
 
   const [tenantResult, servicesResult, bookingsResult] = await Promise.all([
-    pool.query(`SELECT * FROM tenants WHERE id = $1`, [id]),
+    pool.query(
+      `SELECT
+         id, name, slug, plan_tier, primary_color, created_at,
+         owner_email, owner_first_name, owner_last_name, phone, address,
+         iana_timezone, website_template, business_started_at,
+         seo_title, meta_description
+       FROM tenants WHERE id = $1`,
+      [id]
+    ),
     pool.query(
       `SELECT id, name, category FROM services WHERE tenant_id = $1`,
       [id]

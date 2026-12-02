@@ -90,7 +90,19 @@ export default async function TenantWebsitePage({
 
   const [tenantResult, hoursResult, flagsResult, servicesResult] =
     await Promise.all([
-      pool.query(`SELECT * FROM tenants WHERE id = $1`, [id]),
+      pool.query(
+        `SELECT
+           id, slug, website_template, primary_color, logo_url,
+           tagline, about, hero_image_url, about_image_url,
+           phone, address, hours,
+           social_instagram, social_facebook, social_tiktok, social_youtube,
+           tpl_hero_eyebrow, tpl_hero_description,
+           tpl_services_title, tpl_services_description,
+           tpl_cta_title, tpl_cta_description, tpl_footer_about,
+           seo_title, meta_description, professional_content
+         FROM tenants WHERE id = $1`,
+        [id]
+      ),
       pool.query(
         `SELECT day_of_week, start_time, end_time, is_working
          FROM salon_working_hours WHERE tenant_id = $1

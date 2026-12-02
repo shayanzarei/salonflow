@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { isMainSiteHost, slugFromHost } from "@/lib/main-site";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 /**
  * Host-based tenant resolution. Bugs here are catastrophic (every anonymous
@@ -56,7 +60,8 @@ describe("slugFromHost", () => {
     expect(slugFromHost("localhost:3000")).toBeNull();
   });
 
-  it("extracts a tenant slug from {slug}.localhost (local Host smoke)", () => {
+  it("extracts a tenant slug from {slug}.localhost outside production", () => {
+    vi.stubEnv("NODE_ENV", "development");
     expect(slugFromHost("lona.localhost")).toBe("lona");
     expect(slugFromHost("lona.localhost:3000")).toBe("lona");
     expect(slugFromHost("sara-cuts.localhost:3000")).toBe("sara-cuts");

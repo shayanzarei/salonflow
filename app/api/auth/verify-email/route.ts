@@ -21,10 +21,12 @@ export async function GET(request: NextRequest) {
 
   const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
 
+  const client = await pool.connect();
+  let tenantId: string | null = null;
   try {
-    await pool.query("BEGIN");
+    await client.query("BEGIN");
 
-    const result = await pool.query(
+    const result = await client.query(
       `SELECT id, tenant_id, expires_at, used_at
        FROM email_verification_tokens
        WHERE token_hash = $1
@@ -40,22 +42,22 @@ export async function GET(request: NextRequest) {
     } | undefined;
 
     if (!row) {
-      await pool.query("ROLLBACK");
+      await client.query("ROLLBACK");
       return NextResponse.redirect(`${base}/verify-email?error=invalid_token`);
     }
 
     if (row.used_at) {
-      await pool.query("ROLLBACK");
+      await client.query("ROLLBACK");
       return NextResponse.redirect(`${base}/verify-email?error=already_used`);
     }
 
     if (new Date(row.expires_at) < new Date()) {
-      await pool.query("ROLLBACK");
+      await client.query("ROLLBACK");
       return NextResponse.redirect(`${base}/verify-email?error=expired`);
     }
 
     // Activate the account — move from pending_verification → trial
-    await pool.query(
+    await client.query(
       `UPDATE tenants
        SET tenant_status   = 'trial',
            email_verified_at = NOW()
@@ -64,17 +66,26 @@ export async function GET(request: NextRequest) {
     );
 
     // Mark token as consumed
-    await pool.query(
+    await client.query(
       `UPDATE email_verification_tokens SET used_at = NOW() WHERE id = $1`,
       [row.id]
     );
 
-    await pool.query("COMMIT");
+    await client.query("COMMIT");
+    tenantId = row.tenant_id;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    console.error("[verify-email]", error);
+    return NextResponse.redirect(`${base}/verify-email?error=server_error`);
+  } finally {
+    client.release();
+  }
 
-    // Fetch the tenant's email so we can include it in the WhatsApp notification
+  // Fetch the tenant's email so we can include it in the WhatsApp notification
+  if (tenantId) {
     const tenantResult = await pool.query(
       `SELECT owner_email, owner_first_name, owner_last_name, name FROM tenants WHERE id = $1`,
-      [row.tenant_id]
+      [tenantId]
     );
     const tenant = tenantResult.rows[0] as {
       owner_email: string;
@@ -92,11 +103,7 @@ export async function GET(request: NextRequest) {
         `🎉 Trial started — 14 days`
       );
     }
-
-    return NextResponse.redirect(`${base}/verify-email?verified=1`);
-  } catch (error) {
-    await pool.query("ROLLBACK").catch(() => undefined);
-    console.error("[verify-email]", error);
-    return NextResponse.redirect(`${base}/verify-email?error=server_error`);
   }
+
+  return NextResponse.redirect(`${base}/verify-email?verified=1`);
 }

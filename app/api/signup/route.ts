@@ -77,61 +77,81 @@ export async function POST(request: Request) {
     const slug = await generateUniqueSlug(company || `${firstName}-${lastName}`);
     const passwordHash = await bcrypt.hash(password, 10);
 
-    await pool.query("BEGIN");
+    const client = await pool.connect();
+    let tenantId: string;
+    let rawToken: string;
+    try {
+      await client.query("BEGIN");
 
-    const tenant = await pool.query(
-      `INSERT INTO tenants (
-         name,
-         slug,
-         owner_email,
-         owner_first_name,
-         owner_last_name,
-         owner_role,
-         plan_tier,
-         primary_color,
-         password_hash,
-         website_template,
-         tenant_status,
-         website_status,
-         trial_started_at,
-         trial_ends_at,
-         is_admin
-       )
-       VALUES (
-         $1, $2, $3, $4, $5, $6,
-         'hub',
-         '#7C3AED',
-         $7,
-         'signature',
-         'pending_verification',
-         'draft',
-         NOW(),
-         NOW() + INTERVAL '14 days',
-         false
-       )
-       RETURNING id, slug, name`,
-      [salonName, slug, workEmail, firstName, lastName, role, passwordHash]
-    );
+      const tenant = await client.query(
+        `INSERT INTO tenants (
+           name,
+           slug,
+           owner_email,
+           owner_first_name,
+           owner_last_name,
+           owner_role,
+           plan_tier,
+           primary_color,
+           password_hash,
+           website_template,
+           tenant_status,
+           website_status,
+           trial_started_at,
+           trial_ends_at,
+           is_admin
+         )
+         VALUES (
+           $1, $2, $3, $4, $5, $6,
+           'hub',
+           '#7C3AED',
+           $7,
+           'signature',
+           'pending_verification',
+           'draft',
+           NOW(),
+           NOW() + INTERVAL '14 days',
+           false
+         )
+         RETURNING id, slug, name`,
+        [salonName, slug, workEmail, firstName, lastName, role, passwordHash]
+      );
 
-    const tenantId = tenant.rows[0].id as string;
+      tenantId = tenant.rows[0].id as string;
 
-    await pool.query(
-      `INSERT INTO staff (tenant_id, name, role, email)
-       VALUES ($1, $2, $3, $4)`,
-      [tenantId, `${firstName} ${lastName}`.trim(), role, workEmail]
-    );
+      await client.query(
+        `INSERT INTO staff (tenant_id, name, role, email)
+         VALUES ($1, $2, $3, $4)`,
+        [tenantId, `${firstName} ${lastName}`.trim(), role, workEmail]
+      );
 
-    // Generate email verification token
-    const rawToken = crypto.randomBytes(32).toString("hex");
-    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+      // Generate email verification token
+      rawToken = crypto.randomBytes(32).toString("hex");
+      const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
 
-    await pool.query(
-      `INSERT INTO email_verification_tokens (tenant_id, token_hash, expires_at)
-       VALUES ($1, $2, NOW() + ($3::text || ' hours')::interval)`,
-      [tenantId, tokenHash, VERIFICATION_TOKEN_TTL_HOURS]
-    );
+      await client.query(
+        `INSERT INTO email_verification_tokens (tenant_id, token_hash, expires_at)
+         VALUES ($1, $2, NOW() + ($3::text || ' hours')::interval)`,
+        [tenantId, tokenHash, VERIFICATION_TOKEN_TTL_HOURS]
+      );
 
-    await pool.query("COMMIT");
+      await client.query("COMMIT");
+    } catch (error: unknown) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      const message =
+        error instanceof Error ? error.message : "Unable to create account.";
+
+      if (message.includes("duplicate key value")) {
+        return NextResponse.json(
+          { error: "This account already exists. Please sign in." },
+          { status: 409 }
+        );
+      }
+
+      return NextResponse.json({ error: message }, { status: 500 });
+    } finally {
+      client.release();
+    }
 
     // Send verification email fire-and-forget — the account is already created so
     // we don't block the HTTP response on the email provider's latency.
@@ -164,17 +184,8 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error: unknown) {
-    await pool.query("ROLLBACK").catch(() => undefined);
     const message =
       error instanceof Error ? error.message : "Unable to create account.";
-
-    if (message.includes("duplicate key value")) {
-      return NextResponse.json(
-        { error: "This account already exists. Please sign in." },
-        { status: 409 }
-      );
-    }
-
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

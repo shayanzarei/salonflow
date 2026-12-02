@@ -51,26 +51,34 @@ export async function POST(request: NextRequest) {
       const tokenId: string = tenantTokenResult.rows[0].id;
       const tenantId: string = tenantTokenResult.rows[0].tenant_id;
 
-      await pool.query("BEGIN");
-      await pool.query(`UPDATE tenants SET password_hash = $1 WHERE id = $2`, [
-        passwordHash,
-        tenantId,
-      ]);
-      await pool.query(
-        `UPDATE password_reset_tokens
-         SET used_at = NOW()
-         WHERE id = $1`,
-        [tokenId]
-      );
-      await pool.query(
-        `UPDATE password_reset_tokens
-         SET used_at = NOW()
-         WHERE tenant_id = $1
-           AND id <> $2
-           AND used_at IS NULL`,
-        [tenantId, tokenId]
-      );
-      await pool.query("COMMIT");
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query(`UPDATE tenants SET password_hash = $1 WHERE id = $2`, [
+          passwordHash,
+          tenantId,
+        ]);
+        await client.query(
+          `UPDATE password_reset_tokens
+           SET used_at = NOW()
+           WHERE id = $1`,
+          [tokenId]
+        );
+        await client.query(
+          `UPDATE password_reset_tokens
+           SET used_at = NOW()
+           WHERE tenant_id = $1
+             AND id <> $2
+             AND used_at IS NULL`,
+          [tenantId, tokenId]
+        );
+        await client.query("COMMIT");
+      } catch (error: unknown) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
       return NextResponse.json({ ok: true });
     }
 
@@ -95,28 +103,35 @@ export async function POST(request: NextRequest) {
     const staffId: string = staffInviteResult.rows[0].staff_id;
     const tenantId: string = staffInviteResult.rows[0].tenant_id;
 
-    await pool.query("BEGIN");
-    await pool.query(
-      `UPDATE staff SET password_hash = $1 WHERE id = $2 AND tenant_id = $3`,
-      [passwordHash, staffId, tenantId]
-    );
-    await pool.query(
-      `UPDATE staff_invite_tokens SET used_at = NOW() WHERE id = $1`,
-      [inviteId]
-    );
-    await pool.query(
-      `UPDATE staff_invite_tokens
-       SET used_at = NOW()
-       WHERE staff_id = $1
-         AND id <> $2
-         AND used_at IS NULL`,
-      [staffId, inviteId]
-    );
-    await pool.query("COMMIT");
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        `UPDATE staff SET password_hash = $1 WHERE id = $2 AND tenant_id = $3`,
+        [passwordHash, staffId, tenantId]
+      );
+      await client.query(
+        `UPDATE staff_invite_tokens SET used_at = NOW() WHERE id = $1`,
+        [inviteId]
+      );
+      await client.query(
+        `UPDATE staff_invite_tokens
+         SET used_at = NOW()
+         WHERE staff_id = $1
+           AND id <> $2
+           AND used_at IS NULL`,
+        [staffId, inviteId]
+      );
+      await client.query("COMMIT");
+    } catch (error: unknown) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
 
     return NextResponse.json({ ok: true });
   } catch (error: unknown) {
-    await pool.query("ROLLBACK").catch(() => undefined);
     const message =
       error instanceof Error ? error.message : "Failed to reset password.";
     return NextResponse.json({ error: message }, { status: 500 });

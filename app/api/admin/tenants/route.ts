@@ -57,49 +57,60 @@ export async function POST(req: NextRequest) {
 
     const temporaryPasswordHash = await bcrypt.hash(crypto.randomUUID(), 10);
 
-    await pool.query("BEGIN");
-    const insertResult = await pool.query(
-      `INSERT INTO tenants (
-         name, slug, owner_email, owner_first_name, owner_last_name, owner_role,
-         plan_tier, primary_color, password_hash,
-         website_template, business_started_at,
-         tenant_status, website_status, trial_started_at, trial_ends_at
-       )
-       VALUES (
-         $1, $2, $3, $4, $5, $6,
-         $7, $8, $9,
-         $10, $11,
-         'trial', 'draft', NOW(), NOW() + INTERVAL '14 days'
-       )
-       RETURNING id`,
-      [
-        name.trim(),
-        normalizedSlug,
-        owner_email,
-        owner_first_name,
-        owner_last_name,
-        owner_role,
-        plan_tier,
-        primary_color || "#7C3AED",
-        temporaryPasswordHash,
-        website_template,
-        business_started_at,
-      ]
-    );
+    const client = await pool.connect();
+    let rawToken: string;
+    try {
+      await client.query("BEGIN");
+      const insertResult = await client.query(
+        `INSERT INTO tenants (
+           name, slug, owner_email, owner_first_name, owner_last_name, owner_role,
+           plan_tier, primary_color, password_hash,
+           website_template, business_started_at,
+           tenant_status, website_status, trial_started_at, trial_ends_at
+         )
+         VALUES (
+           $1, $2, $3, $4, $5, $6,
+           $7, $8, $9,
+           $10, $11,
+           'trial', 'draft', NOW(), NOW() + INTERVAL '14 days'
+         )
+         RETURNING id`,
+        [
+          name.trim(),
+          normalizedSlug,
+          owner_email,
+          owner_first_name,
+          owner_last_name,
+          owner_role,
+          plan_tier,
+          primary_color || "#7C3AED",
+          temporaryPasswordHash,
+          website_template,
+          business_started_at,
+        ]
+      );
 
-    const tenantId = insertResult.rows[0]?.id as string;
-    await pool.query(
-      `INSERT INTO staff (tenant_id, name, role, email)
-       VALUES ($1, $2, $3, $4)`,
-      [tenantId, `${owner_first_name} ${owner_last_name}`.trim(), owner_role, owner_email]
-    );
-    const rawToken = crypto.randomBytes(32).toString("hex");
-    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
-    await pool.query(
-      `INSERT INTO password_reset_tokens (tenant_id, token_hash, expires_at)
-       VALUES ($1, $2, NOW() + ($3::text || ' minutes')::interval)`,
-      [tenantId, tokenHash, RESET_TOKEN_TTL_MINUTES]
-    );
+      const tenantId = insertResult.rows[0]?.id as string;
+      await client.query(
+        `INSERT INTO staff (tenant_id, name, role, email)
+         VALUES ($1, $2, $3, $4)`,
+        [tenantId, `${owner_first_name} ${owner_last_name}`.trim(), owner_role, owner_email]
+      );
+      rawToken = crypto.randomBytes(32).toString("hex");
+      const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+      await client.query(
+        `INSERT INTO password_reset_tokens (tenant_id, token_hash, expires_at)
+         VALUES ($1, $2, NOW() + ($3::text || ' minutes')::interval)`,
+        [tenantId, tokenHash, RESET_TOKEN_TTL_MINUTES]
+      );
+      await client.query("COMMIT");
+    } catch (err: unknown) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      const error = err instanceof Error ? err : new Error("Unknown error");
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    } finally {
+      client.release();
+    }
 
     const setupUrl = buildSetupUrl(req, rawToken);
     const emailPayload = passwordResetEmail({ resetUrl: setupUrl, variant: "setup" });
@@ -109,14 +120,10 @@ export async function POST(req: NextRequest) {
       html: emailPayload.html,
       from: "SoloHub <hello@solohub.nl>",
     });
-    await pool.query("COMMIT");
 
-    return NextResponse.redirect(
-      new URL('/admin/tenants', req.url)
-    );
+    return NextResponse.redirect(new URL("/admin/tenants", req.url));
   } catch (err: unknown) {
-    await pool.query("ROLLBACK").catch(() => undefined);
-    const error = err instanceof Error ? err : new Error('Unknown error');
+    const error = err instanceof Error ? err : new Error("Unknown error");
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

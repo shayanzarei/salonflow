@@ -4,6 +4,7 @@ import {
   dayOfWeekInZone,
   getOffsetMinutes,
   isValidIanaTimezone,
+  salonLocalParts,
   todayInZone,
   wallClockToUtc,
 } from "@/lib/timezone";
@@ -260,6 +261,35 @@ export async function computeSlots(input: {
   }
 
   return slots;
+}
+
+/**
+ * True when `startUtc` is an **available** slot that `computeSlots` would
+ * offer for that salon-local day (working hours ∩ slot grid ∩ duration ∩
+ * not past ∩ not booked). Used by public POST /api/bookings so a crafted
+ * or stale client cannot book 03:00 Tuesday-closed.
+ *
+ * Owner manual bookings intentionally skip this — the dashboard lets owners
+ * place appointments outside published hours (walk-ins, overtime). See
+ * EditBookingForm's "outside … working hours" note.
+ */
+export async function isOfferedAvailableSlot(input: {
+  serviceId: string;
+  staffId: string;
+  tenantId: string;
+  startUtc: Date;
+  salonZone: string;
+}): Promise<boolean> {
+  const { serviceId, staffId, tenantId, startUtc, salonZone } = input;
+  if (Number.isNaN(startUtc.getTime())) return false;
+
+  const parts = salonLocalParts(startUtc, salonZone);
+  const date = `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+  const slots = await computeSlots({ serviceId, staffId, tenantId, date });
+  const target = startUtc.getTime();
+  return slots.some(
+    (s) => s.available && new Date(s.isoTime).getTime() === target
+  );
 }
 
 /**

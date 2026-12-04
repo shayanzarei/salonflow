@@ -1,4 +1,5 @@
 import { getPublicTenant } from '@/lib/auth/get-public-tenant';
+import { isOfferedAvailableSlot } from '@/lib/availability';
 import {
   findConflictingBooking,
   isExclusionViolation,
@@ -129,6 +130,24 @@ export async function POST(req: NextRequest) {
     if (assignResult.rows[0] && !assignResult.rows[0].allowed) {
       return NextResponse.json(
         { error: 'Selected staff does not offer this service' },
+        { status: 400 }
+      );
+    }
+
+    // CON-01: re-validate against computeSlots (hours, grid, duration, not past).
+    const offered = await isOfferedAvailableSlot({
+      serviceId: service_id,
+      staffId: staff_id,
+      tenantId: tenant_id,
+      startUtc: bookingDate,
+      salonZone: tenantZone,
+    });
+    if (!offered) {
+      return NextResponse.json(
+        {
+          error:
+            'That time is not available. Please choose another slot from the booking calendar.',
+        },
         { status: 400 }
       );
     }

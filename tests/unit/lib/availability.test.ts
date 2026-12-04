@@ -28,7 +28,9 @@ vi.mock("@/lib/db", () => ({
 }));
 
 // Import AFTER the mock is registered.
-import { computeSlots } from "@/lib/availability";
+import { computeSlots, isOfferedAvailableSlot } from "@/lib/availability";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
 beforeEach(() => {
   queryFn.mockReset();
@@ -509,5 +511,62 @@ describe("computeSlots — timezones other than Amsterdam", () => {
     const slots = await computeSlots(STD_INPUT);
     expect(slots[0].wallClockTime).toBe("14:00");
     expect(slots[0].isoTime).toBe("2026-06-15T18:00:00.000Z");
+  });
+});
+
+describe("isOfferedAvailableSlot (CON-01)", () => {
+  function scriptHappyMorning() {
+    scriptQueries(
+      { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
+      { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] },
+      {
+        rows: [
+          { start_time: "10:00:00", end_time: "12:00:00", is_working: true },
+        ],
+      },
+      {
+        rows: [
+          { start_time: "09:00:00", end_time: "18:00:00", is_working: true },
+        ],
+      },
+      { rows: [] }
+    );
+  }
+
+  it("accepts a start that computeSlots marks available", async () => {
+    scriptHappyMorning();
+    const ok = await isOfferedAvailableSlot({
+      ...STD_INPUT,
+      startUtc: new Date("2026-06-15T08:00:00.000Z"), // 10:00 CEST
+      salonZone: "Europe/Amsterdam",
+    });
+    expect(ok).toBe(true);
+  });
+
+  it("rejects a start outside working hours / off the grid", async () => {
+    scriptHappyMorning();
+    const ok = await isOfferedAvailableSlot({
+      ...STD_INPUT,
+      startUtc: new Date("2026-06-15T01:00:00.000Z"), // 03:00 CEST
+      salonZone: "Europe/Amsterdam",
+    });
+    expect(ok).toBe(false);
+  });
+});
+
+describe("CON-01 route wiring", () => {
+  it("public bookings call isOfferedAvailableSlot; manual does not (hours override)", () => {
+    const pub = readFileSync(
+      path.join(process.cwd(), "app/api/bookings/route.ts"),
+      "utf8"
+    );
+    const manual = readFileSync(
+      path.join(process.cwd(), "app/api/bookings/manual/route.ts"),
+      "utf8"
+    );
+    expect(pub).toContain("isOfferedAvailableSlot");
+    expect(manual).not.toContain("isOfferedAvailableSlot");
+    expect(manual).toContain("service_staff");
   });
 });

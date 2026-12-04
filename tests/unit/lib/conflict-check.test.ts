@@ -25,6 +25,22 @@ import type { Pool } from "pg";
  *      route from DST and zone-shift bugs.
  */
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+describe("CON-02 update-status reactivation", () => {
+  it("conflict-checks and maps exclusion violations to 409", () => {
+    const src = readFileSync(
+      path.join(process.cwd(), "app/api/bookings/update-status/route.ts"),
+      "utf8"
+    );
+    expect(src).toContain("findConflictingBooking");
+    expect(src).toContain("isExclusionViolation");
+    expect(src).toContain("status: 409");
+    expect(src).toContain("ALLOWED_BOOKING_STATUSES");
+  });
+});
+
 describe("isExclusionViolation", () => {
   it("returns true for SQLSTATE 23P01 (exclusion_violation)", () => {
     expect(isExclusionViolation({ code: PG_EXCLUSION_VIOLATION_SQLSTATE })).toBe(

@@ -287,6 +287,13 @@ export async function POST(req: NextRequest) {
       }).catch((err) => console.error('[booking] staff notification email failed', err));
     }
 
+    // fetch clients (booking widget) send Accept: application/json and need
+    // the id — opaque redirects hide Location. Native form posts still get 302.
+    const accept = req.headers.get("accept") ?? "";
+    if (accept.includes("application/json")) {
+      return NextResponse.json({ id: booking.id });
+    }
+
     return NextResponse.redirect(
       new URL(`/book/success?booking=${booking.id}`, req.url)
     );

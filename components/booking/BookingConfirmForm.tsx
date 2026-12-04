@@ -81,38 +81,27 @@ export default function BookingConfirmForm({
       const res = await fetch("/api/bookings", {
         method: "POST",
         body: formData,
-        // Don't auto-follow the API's 302 — we want to know the redirect
-        // happened so we can navigate to it ourselves with a clean URL.
-        redirect: "manual",
+        headers: { Accept: "application/json" },
       });
 
-      // `redirect: "manual"` produces an opaque-redirect response on success.
-      // Different browsers expose it slightly differently:
-      //   - Chrome/Edge: res.type === "opaqueredirect", status === 0
-      //   - Safari/Firefox: same shape
-      // The Location header is intentionally hidden by the spec, so we can't
-      // read it. The API's success URL is deterministic (/book/success?
-      // booking=<id>) but we don't have the id client-side. So we fall back
-      // to a redirect to /book/success WITHOUT the booking id query param —
-      // the success page already handles a missing id gracefully (renders a
-      // generic "you're booked" view).
-      if (res.type === "opaqueredirect" || res.status === 0) {
-        window.location.assign("/book/success");
+      let body: { id?: string; error?: string } | null = null;
+      try {
+        body = (await res.json()) as { id?: string; error?: string };
+      } catch {
+        body = null;
+      }
+
+      if (res.ok && body && typeof body.id === "string") {
+        window.location.assign(
+          `/book/success?booking=${encodeURIComponent(body.id)}`
+        );
         return;
       }
 
-      // Non-redirect response → an error. Try to extract the API's message.
-      let apiMessage: string | null = null;
-      try {
-        const body = (await res.json()) as { error?: string };
-        if (body && typeof body.error === "string") {
-          apiMessage = body.error;
-        }
-      } catch {
-        // Body wasn't JSON (or empty) — fall through to the generic error.
-      }
-
-      setErrorMessage(apiMessage ?? labels.genericError);
+      setErrorMessage(
+        (body && typeof body.error === "string" && body.error) ||
+          labels.genericError
+      );
       setIsSubmitting(false);
     } catch {
       // Network failure, request aborted, etc.

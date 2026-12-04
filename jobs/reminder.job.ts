@@ -14,12 +14,14 @@ type BookingReminderRow = {
   salon_name: string;
   salon_address: string | null;
   salon_slug: string;
-  booked_at: string;
-  /** UTC; preferred display source after migration 016. */
+  /** UTC start; filter + display source (never legacy booked_at). */
   booking_start_utc: string;
+  /** UTC end; review requests key off this so long services aren't mid-appointment. */
+  booking_end_utc: string;
   /** Provider's IANA zone, denormalised onto the booking. */
   provider_iana_timezone: string;
   cancellation_token: string;
+  review_token: string;
   price: string | number;
 };
 
@@ -52,15 +54,25 @@ export const sendBookingReminders = inngest.createFunction(
     const twoHourWindowStart = new Date(twoHoursFrom.getTime() - 30 * 60 * 1000);
     const twoHourWindowEnd = new Date(twoHoursFrom.getTime() + 30 * 60 * 1000);
 
-    // 2hr window AFTER appointment (for review request)
+    // 2hr window AFTER appointment end (for review request)
     const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000);
     const reviewWindowStart = new Date(twoHoursAgo.getTime() - 30 * 60 * 1000);
     const reviewWindowEnd = new Date(twoHoursAgo.getTime() + 30 * 60 * 1000);
 
-    const bookingQuery = `
+    // TZ-01: filter on booking_start_utc (reminders) / booking_end_utc (reviews).
+    // Never read legacy booked_at for windowing.
+    const reminderQuery = `
       SELECT
-        b.*,
+        b.id,
+        b.client_name,
+        b.client_email,
+        b.booking_start_utc,
+        b.booking_end_utc,
+        b.provider_iana_timezone,
+        b.cancellation_token,
+        b.review_token,
         s.name AS service_name,
+        s.price,
         st.name AS staff_name,
         t.name AS salon_name,
         t.address AS salon_address,
@@ -69,29 +81,51 @@ export const sendBookingReminders = inngest.createFunction(
       JOIN services s ON b.service_id = s.id
       JOIN staff st ON b.staff_id = st.id
       JOIN tenants t ON b.tenant_id = t.id
-      WHERE b.booked_at BETWEEN $1 AND $2
+      WHERE b.booking_start_utc BETWEEN $1 AND $2
         AND b.status = 'confirmed'
         AND b.{flag} = false
+    `;
+
+    const reviewQuery = `
+      SELECT
+        b.id,
+        b.client_name,
+        b.client_email,
+        b.booking_start_utc,
+        b.booking_end_utc,
+        b.provider_iana_timezone,
+        b.cancellation_token,
+        b.review_token,
+        s.name AS service_name,
+        s.price,
+        st.name AS staff_name,
+        t.name AS salon_name,
+        t.address AS salon_address,
+        t.slug AS salon_slug
+      FROM bookings b
+      JOIN services s ON b.service_id = s.id
+      JOIN staff st ON b.staff_id = st.id
+      JOIN tenants t ON b.tenant_id = t.id
+      WHERE b.booking_end_utc BETWEEN $1 AND $2
+        AND b.status = 'confirmed'
+        AND b.review_sent = false
     `;
 
     const [twoDayBookings, oneDayBookings, twoHourBookings, reviewBookings] =
       await Promise.all([
         pool.query(
-          bookingQuery.replace('{flag}', 'reminder_48h_sent'),
+          reminderQuery.replace('{flag}', 'reminder_48h_sent'),
           [twoDayWindowStart, twoDayWindowEnd]
         ),
         pool.query(
-          bookingQuery.replace('{flag}', 'reminder_24h_sent'),
+          reminderQuery.replace('{flag}', 'reminder_24h_sent'),
           [oneDayWindowStart, oneDayWindowEnd]
         ),
         pool.query(
-          bookingQuery.replace('{flag}', 'reminder_2h_sent'),
+          reminderQuery.replace('{flag}', 'reminder_2h_sent'),
           [twoHourWindowStart, twoHourWindowEnd]
         ),
-        pool.query(
-          bookingQuery.replace('{flag}', 'review_sent'),
-          [reviewWindowStart, reviewWindowEnd]
-        ),
+        pool.query(reviewQuery, [reviewWindowStart, reviewWindowEnd]),
       ]);
 
     async function sendReminders(
@@ -100,12 +134,7 @@ export const sendBookingReminders = inngest.createFunction(
       flag: string
     ) {
       for (const booking of bookings) {
-        // Prefer the explicit UTC column written by the new code path; fall
-        // back to legacy `booked_at` for any rows that pre-date migration 016
-        // and somehow weren't backfilled.
-        const startInstant = new Date(
-          booking.booking_start_utc ?? booking.booked_at
-        );
+        const startInstant = new Date(booking.booking_start_utc);
         const { subject, html } = bookingReminderEmail({
           clientName: booking.client_name,
           salonName: booking.salon_name,
@@ -121,11 +150,18 @@ export const sendBookingReminders = inngest.createFunction(
           salonTimezone: booking.provider_iana_timezone,
         });
 
-        await sendEmail({ to: booking.client_email, subject, html });
-        await pool.query(
-          `UPDATE bookings SET ${flag} = true WHERE id = $1`,
-          [booking.id]
-        );
+        const sent = await sendEmail({
+          to: booking.client_email,
+          subject,
+          html,
+        });
+        // TZ-01: only flip the sent flag after a successful send.
+        if (sent) {
+          await pool.query(
+            `UPDATE bookings SET ${flag} = true WHERE id = $1`,
+            [booking.id]
+          );
+        }
       }
     }
 
@@ -175,11 +211,17 @@ export const sendBookingReminders = inngest.createFunction(
         durationMins: Number(demo.duration_mins) || 30,
         reminderType: '24h',
       });
-      await sendEmail({ to: String(demo.work_email), subject, html });
-      await pool.query(
-        `UPDATE demo_bookings SET reminder_24h_sent_at = NOW() WHERE id = $1`,
-        [demo.id]
-      );
+      const sent = await sendEmail({
+        to: String(demo.work_email),
+        subject,
+        html,
+      });
+      if (sent) {
+        await pool.query(
+          `UPDATE demo_bookings SET reminder_24h_sent_at = NOW() WHERE id = $1`,
+          [demo.id]
+        );
+      }
     }
 
     for (const demo of demoTenMinuteBookings.rows) {
@@ -191,15 +233,21 @@ export const sendBookingReminders = inngest.createFunction(
         durationMins: Number(demo.duration_mins) || 30,
         reminderType: '10m',
       });
-      await sendEmail({ to: String(demo.work_email), subject, html });
-      await pool.query(
-        `UPDATE demo_bookings SET reminder_10m_sent_at = NOW() WHERE id = $1`,
-        [demo.id]
-      );
+      const sent = await sendEmail({
+        to: String(demo.work_email),
+        subject,
+        html,
+      });
+      if (sent) {
+        await pool.query(
+          `UPDATE demo_bookings SET reminder_10m_sent_at = NOW() WHERE id = $1`,
+          [demo.id]
+        );
+      }
     }
 
-    // send review requests
-    for (const booking of reviewBookings.rows) {
+    // Review requests: keyed off booking_end_utc (window above).
+    for (const booking of reviewBookings.rows as BookingReminderRow[]) {
       const { subject, html } = reviewRequestEmail({
         clientName: booking.client_name,
         salonName: booking.salon_name,
@@ -210,11 +258,17 @@ export const sendBookingReminders = inngest.createFunction(
         salonSlug: booking.salon_slug,
       });
 
-      await sendEmail({ to: booking.client_email, subject, html });
-      await pool.query(
-        `UPDATE bookings SET review_sent = true, review_requested_at = NOW() WHERE id = $1`,
-        [booking.id]
-      );
+      const sent = await sendEmail({
+        to: booking.client_email,
+        subject,
+        html,
+      });
+      if (sent) {
+        await pool.query(
+          `UPDATE bookings SET review_sent = true, review_requested_at = NOW() WHERE id = $1`,
+          [booking.id]
+        );
+      }
     }
 
     return {

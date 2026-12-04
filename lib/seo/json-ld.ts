@@ -18,8 +18,9 @@
  *     `aggregateRating` is worse than absent — Google flags inconsistent
  *     data and it hurts ranking.
  *   • The output is plain JSON; the page wraps it in
- *     <script type="application/ld+json">{...}</script>. Stringification
- *     handles escaping; no innerHTML quirks.
+ *     <script type="application/ld+json">{...}</script>. Always use
+ *     `serializeJsonLd` so `<` becomes `\u003c` and cannot break out of
+ *     the script tag (stored XSS via tenant name / about / URLs).
  *   • IRI consistency: `@id` and `url` use the same canonical
  *     https://{slug}.solohub.nl form. If a tenant moves to a custom domain
  *     later, this becomes the canonical-domain helper's responsibility.
@@ -78,12 +79,21 @@ export interface BuildLocalBusinessJsonLdInput {
 }
 
 /**
+ * Serialize a JSON-LD object for embedding in
+ * `<script type="application/ld+json">`. Escapes `<` so a malicious
+ * string field cannot close the script tag (OWASP / Google recommendation).
+ */
+export function serializeJsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+/**
  * Build the schema.org blob. Returns a plain JSON-serialisable object.
  *
- * Caller responsibility: stringify and inject as
- *   <script type="application/ld+json">{JSON.stringify(blob)}</script>
- * inside the rendered page (server-side, NOT in a Client Component — Google's
- * crawler reads the initial HTML).
+ * Caller responsibility: inject via
+ *   <script type="application/ld+json"
+ *     dangerouslySetInnerHTML={{ __html: serializeJsonLd(blob) }} />
+ * server-side (Google's crawler reads the initial HTML).
  */
 export function buildLocalBusinessJsonLd(
   input: BuildLocalBusinessJsonLdInput

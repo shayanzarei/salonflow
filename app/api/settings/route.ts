@@ -1,6 +1,7 @@
 import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import { isValidPhone, normalizePhoneInput } from "@/lib/phone";
 import pool from "@/lib/db";
+import { isSafeHttpUrl } from "@/lib/url-safety";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -171,7 +172,13 @@ export async function POST(req: NextRequest) {
 
     if (action === "branding") {
       const primary_color = (formData.get("primary_color") as string)?.trim();
-      const hero_image_url = formData.get("hero_image_url") as string;
+      const hero_image_url = ((formData.get("hero_image_url") as string) ?? "").trim();
+
+      if (!isSafeHttpUrl(hero_image_url)) {
+        return NextResponse.redirect(
+          new URL(`${redirectTo}?error=invalid_url`, req.url)
+        );
+      }
 
       const color =
         primary_color && /^#[0-9A-Fa-f]{6}$/.test(primary_color)
@@ -193,21 +200,11 @@ export async function POST(req: NextRequest) {
       const tiktok    = ((formData.get("social_tiktok")    as string) ?? "").trim();
       const youtube   = ((formData.get("social_youtube")   as string) ?? "").trim();
 
-      const isValidHttpUrl = (value: string) => {
-        if (value === "") return true;
-        try {
-          const u = new URL(value);
-          return u.protocol === "http:" || u.protocol === "https:";
-        } catch {
-          return false;
-        }
-      };
-
       if (
-        !isValidHttpUrl(instagram) ||
-        !isValidHttpUrl(facebook) ||
-        !isValidHttpUrl(tiktok) ||
-        !isValidHttpUrl(youtube)
+        !isSafeHttpUrl(instagram) ||
+        !isSafeHttpUrl(facebook) ||
+        !isSafeHttpUrl(tiktok) ||
+        !isSafeHttpUrl(youtube)
       ) {
         return NextResponse.redirect(
           new URL(`${redirectTo}?error=invalid_url`, req.url)

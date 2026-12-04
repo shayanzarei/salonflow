@@ -17,7 +17,10 @@ import { canAccessPublicWebsite, getTenant } from "@/lib/tenant";
 import { normalizeWebsiteTemplate } from "@/lib/website-templates";
 import { isMainSiteHost } from "@/lib/main-site";
 import { autoDescription, autoTitle } from "@/lib/seo/auto-meta";
-import { buildLocalBusinessJsonLd } from "@/lib/seo/json-ld";
+import {
+  buildLocalBusinessJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo/json-ld";
 import {
   DEFAULT_FALLBACK_TIMEZONE,
   isValidIanaTimezone,
@@ -399,7 +402,7 @@ export default async function BookingHomePage({
       // Stringify locally so we control escaping. dangerouslySetInnerHTML is
       // the standard React idiom for embedding JSON-LD; the alternative
       // (children prop) gets HTML-escaped and breaks the JSON.
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
     />
   );
 

@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth/require-admin";
 import pool from "@/lib/db";
+import { isSafeHttpUrl } from "@/lib/url-safety";
 import { normalizeWebsiteTemplate } from "@/lib/website-templates";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -19,11 +20,18 @@ export async function POST(req: NextRequest) {
       formData.get("website_template") as string | null
     );
     const primaryColor = (formData.get("primary_color") as string | null) ?? "";
-    const logoUrl = (formData.get("logo_url") as string | null) ?? "";
+    const logoUrl = ((formData.get("logo_url") as string | null) ?? "").trim();
 
     if (!tenantId) {
       return NextResponse.json(
         { error: "tenant_id required" },
+        { status: 400 }
+      );
+    }
+
+    if (!isSafeHttpUrl(logoUrl)) {
+      return NextResponse.json(
+        { error: "Logo URL must be http(s)" },
         { status: 400 }
       );
     }

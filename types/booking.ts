@@ -5,5 +5,5 @@ export type Booking = {
   staffId: string | null;
   startsAt: string;
   endsAt: string;
-  status: "pending" | "confirmed" | "cancelled";
+  status: "pending" | "confirmed" | "cancelled" | "completed" | "no_show";
 };

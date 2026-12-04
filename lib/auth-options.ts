@@ -15,16 +15,19 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.email || !credentials?.password) return null;
         const loginId = credentials.email.trim().toLowerCase();
 
+        // Login needs only identity + credential fields — never SELECT *.
+        const loginTenantSelect = `id, name, slug, password_hash, is_admin, tenant_status`;
+
         // check tenants first (salon owners + admins) using owner email
         let tenantResult = await pool.query(
-          `SELECT * FROM tenants WHERE LOWER(owner_email) = $1`,
+          `SELECT ${loginTenantSelect} FROM tenants WHERE LOWER(owner_email) = $1`,
           [loginId]
         );
 
         // backward compatibility for legacy tenants that still log in with slug
         if (!tenantResult.rows[0]) {
           tenantResult = await pool.query(
-            `SELECT * FROM tenants WHERE slug = $1`,
+            `SELECT ${loginTenantSelect} FROM tenants WHERE slug = $1`,
             [loginId]
           );
         }

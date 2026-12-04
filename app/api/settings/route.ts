@@ -1,7 +1,6 @@
-import { requireOwner } from "@/lib/require-owner";
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import { isValidPhone, normalizePhoneInput } from "@/lib/phone";
 import pool from "@/lib/db";
-import { getTenant } from "@/lib/tenant";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -9,10 +8,9 @@ import { NextRequest, NextResponse } from "next/server";
  * Returns the current tenant's billing-relevant fields.
  */
 export async function GET() {
-  const tenant = await getTenant();
-  if (!tenant) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const guard = await requireOwnerTenant();
+  if (guard.error) return guard.error;
+  const tenant = guard.tenant;
   return NextResponse.json({
     plan_tier: tenant.plan_tier,
     tenant_status: tenant.tenant_status,
@@ -24,14 +22,11 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const guard = await requireOwner();
+  const guard = await requireOwnerTenant();
   if (guard.error) return guard.error;
+  const tenant = guard.tenant;
 
   try {
-    const tenant = await getTenant();
-    if (!tenant) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
 
     const formData = await req.formData();
     const action = formData.get("action") as string;

@@ -44,6 +44,7 @@ export function SettingsBrandingForm({
 
       <div>
         <ImageUploadField
+          purpose="branding"
           name="hero_image_url"
           label="Hero image"
           value={previewHeroImageUrl}

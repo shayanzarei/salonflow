@@ -1,25 +1,44 @@
 import { authOptions } from "@/lib/auth-options";
+import { parseUploadPurpose, storeValidatedImage } from "@/lib/uploads";
+import type { Session } from "next-auth";
 import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
+type UploadSession = Session & {
+  isStaff?: boolean;
+  isAdmin?: boolean;
+  tenantId?: string;
+  staffId?: string | null;
+};
+
+/**
+ * POST /api/uploads — owner + staff image upload.
+ *
+ * Tenant and staff identity come only from the session. `purpose` (query
+ * string or form field) selects what the image is for:
+ *   - owner: profile | gallery | branding | logo | service | other
+ *   - staff: profile only, and only for their own staffId
+ * Platform admins use /api/admin/uploads instead.
+ */
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session) {
+  const session = (await getServerSession(authOptions)) as UploadSession | null;
+  if (!session?.tenantId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  if (!token) {
+  if (session.isAdmin === true) {
     return NextResponse.json(
-      { error: "Storage not configured — BLOB_READ_WRITE_TOKEN is missing." },
-      { status: 500 }
+      { error: "Forbidden: use /api/admin/uploads" },
+      { status: 403 }
     );
   }
 
   let file: File | null = null;
+  let formPurpose: FormDataEntryValue | null = null;
+  let formStaffId: FormDataEntryValue | null = null;
   try {
     const form = await req.formData();
     const entry = form.get("file");
@@ -27,74 +46,46 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
     file = entry as File;
+    formPurpose = form.get("purpose");
+    formStaffId = form.get("staff_id");
   } catch (err) {
     console.error("[upload] formData parse error:", err);
     return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
   }
 
-  // Validate MIME type
-  const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
-  if (!allowed.includes(file.type)) {
-    return NextResponse.json(
-      { error: "Only JPEG, PNG, WebP, GIF, and AVIF images are allowed" },
-      { status: 400 }
-    );
+  const rawPurpose =
+    req.nextUrl.searchParams.get("purpose") ??
+    (typeof formPurpose === "string" ? formPurpose : null);
+  const purpose = rawPurpose ? parseUploadPurpose(rawPurpose) : "other";
+  if (!purpose) {
+    return NextResponse.json({ error: "Invalid upload purpose" }, { status: 400 });
   }
 
-  // Validate size (10 MB)
-  if (file.size > 10 * 1024 * 1024) {
-    return NextResponse.json({ error: "Image must be under 10 MB" }, { status: 400 });
+  let pathPrefix: string;
+  if (session.isStaff === true) {
+    if (!session.staffId) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    if (purpose !== "profile") {
+      return NextResponse.json(
+        { error: "Forbidden: staff may only upload a profile photo" },
+        { status: 403 }
+      );
+    }
+    if (
+      typeof formStaffId === "string" &&
+      formStaffId.trim() &&
+      formStaffId.trim() !== session.staffId
+    ) {
+      return NextResponse.json(
+        { error: "Forbidden: you can only upload your own profile photo" },
+        { status: 403 }
+      );
+    }
+    pathPrefix = `uploads/${session.tenantId}/staff/${session.staffId}`;
+  } else {
+    pathPrefix = `uploads/${session.tenantId}/${purpose}`;
   }
 
-  // Build a unique filename
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
-  const pathname = `uploads/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-
-  // Convert File to Buffer for Node.js fetch
-  const bytes = await file.arrayBuffer();
-  const buffer = Buffer.from(bytes);
-
-  // Upload to Vercel Blob REST API
-  // ?access=public is required for publicly-readable blobs
-  // ?addRandomSuffix=0 because we already add our own random suffix
-  const blobUrl = `https://blob.vercel-storage.com/${pathname}?access=public&addRandomSuffix=0`;
-  let blobRes: Response;
-  try {
-    blobRes = await fetch(blobUrl, {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": file.type,
-      },
-      body: buffer,
-    });
-  } catch (err) {
-    console.error("[upload] fetch to Vercel Blob failed:", err);
-    return NextResponse.json({ error: "Could not reach storage service." }, { status: 502 });
-  }
-
-  const responseText = await blobRes.text();
-  if (!blobRes.ok) {
-    console.error("[upload] Vercel Blob error", blobRes.status, responseText);
-    return NextResponse.json(
-      { error: `Storage error ${blobRes.status}: ${responseText}` },
-      { status: 502 }
-    );
-  }
-
-  let blob: { url?: string; downloadUrl?: string };
-  try {
-    blob = JSON.parse(responseText);
-  } catch {
-    console.error("[upload] unexpected non-JSON response:", responseText);
-    return NextResponse.json({ error: "Unexpected response from storage." }, { status: 502 });
-  }
-
-  const url = blob.url ?? blob.downloadUrl;
-  if (!url) {
-    console.error("[upload] no url in blob response:", blob);
-    return NextResponse.json({ error: "Storage did not return a URL." }, { status: 502 });
-  }
-
-  return NextResponse.json({ url });
+  return storeValidatedImage(file, pathPrefix);
 }

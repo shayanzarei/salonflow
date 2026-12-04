@@ -1,8 +1,7 @@
+import { requireAdmin } from "@/lib/auth/require-admin";
 import { runProvisioningJob } from "@/jobs/provisioning.job";
 import { insertStripePaymentLog } from "@/lib/stripe-payment-logs";
 import { getStripeClient } from "@/lib/stripe";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth-options";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -14,10 +13,8 @@ import { NextRequest, NextResponse } from "next/server";
  * Body: { sessionId: string }
  */
 export async function POST(request: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!(session as any)?.isAdmin) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const guard = await requireAdmin();
+  if (guard.error) return guard.error;
 
   const body = (await request.json()) as { sessionId?: string };
   const sessionId = body.sessionId?.trim();
@@ -50,10 +47,13 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await runProvisioningJob({
+      checkoutSessionId: sessionId,
       stripeCustomerId: customerId,
       customerEmail,
       stripeSubscriptionId: subscriptionId,
       plan: checkoutSession.metadata?.plan ?? null,
+      billingCycle: checkoutSession.metadata?.billingCycle ?? null,
+      clientReferenceId: checkoutSession.client_reference_id ?? null,
     });
 
     // Also upsert a complete payment log with full session data so the

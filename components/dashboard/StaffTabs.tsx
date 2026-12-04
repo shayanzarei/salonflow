@@ -44,7 +44,6 @@ interface Activity {
 
 export default function StaffTabs({
   staffId,
-  tenantId,
   staffName,
   staffEmail,
   hasPortal,
@@ -56,7 +55,6 @@ export default function StaffTabs({
   tenantZone,
 }: {
   staffId: string;
-  tenantId: string;
   staffName: string;
   staffEmail: string;
   hasPortal: boolean;
@@ -251,7 +249,6 @@ export default function StaffTabs({
       {activeTab === "portal" && (
         <PortalAccessTab
           staffId={staffId}
-          tenantId={tenantId}
           staffEmail={staffEmail}
           staffName={staffName}
           hasPortal={hasPortal}

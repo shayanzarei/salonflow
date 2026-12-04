@@ -1,16 +1,13 @@
+import { requireAdmin } from "@/lib/auth/require-admin";
 import pool from "@/lib/db";
-import { authOptions } from "@/lib/auth-options";
-import { getServerSession } from "next-auth/next";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getServerSession(authOptions);
-  if (!(session as any)?.isAdmin) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const guard = await requireAdmin();
+  if (guard.error) return guard.error;
 
   const { id } = await params;
   const result = await pool.query(

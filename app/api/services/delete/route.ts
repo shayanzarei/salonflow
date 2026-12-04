@@ -1,17 +1,13 @@
-import { requireOwner } from "@/lib/require-owner";
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import pool from "@/lib/db";
-import { getTenant } from "@/lib/tenant";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
-  const guard = await requireOwner();
+  const guard = await requireOwnerTenant();
   if (guard.error) return guard.error;
+  const tenant = guard.tenant;
 
   try {
-    const tenant = await getTenant();
-    if (!tenant) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
 
     const formData = await req.formData();
     const id = formData.get("id") as string;

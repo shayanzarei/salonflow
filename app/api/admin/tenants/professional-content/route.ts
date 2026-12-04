@@ -1,7 +1,6 @@
-import { authOptions } from "@/lib/auth-options";
+import { requireAdmin } from "@/lib/auth/require-admin";
 import pool from "@/lib/db";
 import { mergeProfessionalContent } from "@/lib/professional-template";
-import { getServerSession } from "next-auth/next";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -16,12 +15,8 @@ import { NextRequest, NextResponse } from "next/server";
  * (unknown keys dropped, missing keys defaulted) regardless of client drift.
  */
 export async function POST(req: NextRequest) {
-  // Admin guard. The (admin) page layout protects the editor UI, but API
-  // route handlers aren't covered by that layout, so we re-check here.
-  const session = await getServerSession(authOptions);
-  if (!session || !(session as { isAdmin?: boolean }).isAdmin) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const guard = await requireAdmin();
+  if (guard.error) return guard.error;
 
   try {
     const body = await req.json();

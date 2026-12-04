@@ -1,3 +1,4 @@
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import pool from "@/lib/db";
 import { sendEmail } from "@/lib/emails/send";
 import {
@@ -7,18 +8,40 @@ import {
 } from "@/lib/timezone";
 import { NextRequest, NextResponse } from "next/server";
 
+const ALLOWED_BOOKING_STATUSES = new Set([
+  "confirmed",
+  "pending",
+  "cancelled",
+  "completed",
+  "no_show",
+]);
+
 export async function POST(req: NextRequest) {
+  const guard = await requireOwnerTenant();
+  if (guard.error) return guard.error;
+  const tenant_id = guard.tenant.id;
+
   try {
     const formData = await req.formData();
     const booking_id = formData.get("booking_id") as string;
-    const tenant_id = formData.get("tenant_id") as string;
     const status = formData.get("status") as string;
-    const redirect = formData.get("redirect") as string;
+    const redirectRaw = (formData.get("redirect") as string | null) ?? "";
+    const redirect =
+      redirectRaw.startsWith("/") && !redirectRaw.startsWith("//")
+        ? redirectRaw
+        : "/bookings";
 
-    await pool.query(
+    if (!booking_id || !ALLOWED_BOOKING_STATUSES.has(status)) {
+      return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    }
+
+    const updated = await pool.query(
       `UPDATE bookings SET status = $1 WHERE id = $2 AND tenant_id = $3`,
       [status, booking_id, tenant_id]
     );
+    if (updated.rowCount === 0) {
+      return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+    }
 
     if (status === "cancelled") {
       const detailsResult = await pool.query(
@@ -106,7 +129,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.redirect(new URL(redirect || "/bookings", req.url));
+    return NextResponse.redirect(new URL(redirect, req.url));
   } catch (err: unknown) {
     const error = err instanceof Error ? err : new Error("Unknown error");
     return NextResponse.json({ error: error.message }, { status: 500 });

@@ -35,7 +35,8 @@ export interface Tenant {
   tenant_status:
     | "trial"
     | "active"
-    | "suspended";
+    | "suspended"
+    | "pending_verification";
   website_status:
     | "draft"
     | "pending_approval"

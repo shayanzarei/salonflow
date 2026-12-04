@@ -1,3 +1,4 @@
+import { getPublicTenant } from '@/lib/auth/get-public-tenant';
 import {
   findConflictingBooking,
   isExclusionViolation,
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
 
-    const tenant_id = formData.get('tenant_id') as string;
+    const submittedTenantId = formData.get('tenant_id');
     const service_id = formData.get('service_id') as string;
     const staff_id = formData.get('staff_id') as string;
     const booked_at = formData.get('booked_at') as string;
@@ -30,7 +31,22 @@ export async function POST(req: NextRequest) {
     const client_phone = formData.get('client_phone') as string | null;
     const normalizedPhone = normalizePhoneInput(client_phone);
 
-    if (!tenant_id || !service_id || !staff_id || !booked_at || !client_name || !client_email) {
+    // Tenant comes from the Host header only. A client-supplied tenant_id is
+    // tolerated solely as a consistency check; a mismatch is a tampered/stale form.
+    const tenant = await getPublicTenant();
+    if (!tenant) {
+      return NextResponse.json({ error: 'Salon not found' }, { status: 404 });
+    }
+    if (
+      typeof submittedTenantId === 'string' &&
+      submittedTenantId.trim() !== '' &&
+      submittedTenantId.trim() !== tenant.id
+    ) {
+      return NextResponse.json({ error: 'Tenant mismatch' }, { status: 400 });
+    }
+    const tenant_id = tenant.id;
+
+    if (!service_id || !staff_id || !booked_at || !client_name || !client_email) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
     if (!isValidPhone(normalizedPhone)) {
@@ -57,23 +73,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const [tenantResult, serviceResult, staffResult] = await Promise.all([
-      pool.query(`SELECT * FROM tenants WHERE id = $1`, [tenant_id]),
+    const [ownerContactResult, serviceResult, staffResult] = await Promise.all([
+      pool.query(
+        `SELECT owner_email, owner_first_name FROM tenants WHERE id = $1`,
+        [tenant_id]
+      ),
       pool.query(
         `SELECT * FROM services WHERE id = $1 AND tenant_id = $2 AND ${bookableServiceSql()}`,
         [service_id, tenant_id]
       ),
       pool.query(
-        `SELECT * FROM staff WHERE id = $1 AND tenant_id = $2`,
+        `SELECT id, name, email FROM staff WHERE id = $1 AND tenant_id = $2`,
         [staff_id, tenant_id]
       ),
     ]);
 
-    const tenant = tenantResult.rows[0];
+    const ownerContact = ownerContactResult.rows[0] as
+      | { owner_email: string | null; owner_first_name: string | null }
+      | undefined;
     const service = serviceResult.rows[0];
     const staff = staffResult.rows[0];
 
-    if (!tenant || !service || !staff) {
+    if (!service || !staff) {
       return NextResponse.json(
         { error: 'Invalid booking selection' },
         { status: 400 }
@@ -212,10 +233,10 @@ export async function POST(req: NextRequest) {
     }).catch((err) => console.error('[booking] client confirmation email failed', err));
 
     // ── Email to owner — new booking alert ────────────────────────────────────
-    const ownerEmail = tenant.owner_email as string | null;
+    const ownerEmail = ownerContact?.owner_email ?? null;
     if (ownerEmail) {
       const { subject: ownerSubject, html: ownerHtml } = bookingStaffNotificationEmail({
-        recipientName: tenant.owner_first_name ?? tenant.name,
+        recipientName: ownerContact?.owner_first_name ?? tenant.name,
         recipientRole: 'owner',
         salonName: tenant.name,
         clientName: client_name,

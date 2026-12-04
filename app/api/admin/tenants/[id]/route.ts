@@ -1,8 +1,7 @@
+import { requireAdmin } from "@/lib/auth/require-admin";
 import pool from "@/lib/db";
-import { authOptions } from "@/lib/auth-options";
 import { getStripeClient } from "@/lib/stripe";
 import { sendWhatsAppNotification } from "@/lib/notify/whatsapp";
-import { getServerSession } from "next-auth/next";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -18,10 +17,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!(session as any)?.isAdmin) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const guard = await requireAdmin();
+    if (guard.error) return guard.error;
 
     const { id } = await params;
 

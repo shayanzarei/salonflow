@@ -1,5 +1,6 @@
+import { getPublicTenant } from "@/lib/auth/get-public-tenant";
 import { computeSlots } from "@/lib/availability";
-import { canAccessPublicWebsite, getTenant } from "@/lib/tenant";
+import { canAccessPublicWebsite } from "@/lib/tenant";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
@@ -15,12 +16,11 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // Validate date format
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return NextResponse.json({ error: "Invalid date format" }, { status: 400 });
   }
 
-  const tenant = await getTenant();
+  const tenant = await getPublicTenant();
   if (!tenant) {
     return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
   }

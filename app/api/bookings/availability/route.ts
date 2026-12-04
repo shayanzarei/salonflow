@@ -1,16 +1,11 @@
 import { computeSlots } from "@/lib/availability";
-import { requireOwner } from "@/lib/require-owner";
-import { getTenant } from "@/lib/tenant";
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
-  const guard = await requireOwner();
+  const guard = await requireOwnerTenant();
   if (guard.error) return guard.error;
-
-  const tenant = await getTenant();
-  if (!tenant) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const tenant = guard.tenant;
 
   const { searchParams } = new URL(req.url);
   const serviceId = searchParams.get("serviceId");

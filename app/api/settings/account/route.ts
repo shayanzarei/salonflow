@@ -1,5 +1,5 @@
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import pool from "@/lib/db";
-import { getTenant } from "@/lib/tenant";
 import { getStripeClient } from "@/lib/stripe";
 import { sendWhatsAppNotification } from "@/lib/notify/whatsapp";
 import { NextRequest, NextResponse } from "next/server";
@@ -18,10 +18,9 @@ import { NextRequest, NextResponse } from "next/server";
  */
 export async function DELETE(request: NextRequest) {
   try {
-    const tenant = await getTenant();
-    if (!tenant) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const guard = await requireOwnerTenant();
+    if (guard.error) return guard.error;
+    const tenant = guard.tenant;
 
     // Require the user to type their slug as confirmation
     const body = await request.json().catch(() => ({}));

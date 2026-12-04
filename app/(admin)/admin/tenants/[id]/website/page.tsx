@@ -230,6 +230,8 @@ function BrandingTab({
         </div>
 
         <UploadInput
+          uploadUrl="/api/admin/uploads"
+          purpose="branding"
           name="logo_url"
           defaultValue={tenant.logo_url ?? ""}
           label="Logo"
@@ -283,6 +285,8 @@ function ContentTab({ id, tenant }: { id: string; tenant: Tenant }) {
         />
 
         <UploadInput
+          uploadUrl="/api/admin/uploads"
+          purpose="branding"
           name="hero_image_url"
           defaultValue={tenant.hero_image_url ?? ""}
           label="Hero image"
@@ -290,6 +294,8 @@ function ContentTab({ id, tenant }: { id: string; tenant: Tenant }) {
         />
 
         <UploadInput
+          uploadUrl="/api/admin/uploads"
+          purpose="branding"
           name="about_image_url"
           defaultValue={tenant.about_image_url ?? ""}
           label="About image"

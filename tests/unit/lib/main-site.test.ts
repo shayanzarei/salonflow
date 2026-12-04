@@ -51,9 +51,15 @@ describe("slugFromHost", () => {
     expect(slugFromHost("www.solohub.nl")).toBeNull();
   });
 
-  it("returns null for localhost and dev hosts", () => {
+  it("returns null for localhost apex and port variants", () => {
     expect(slugFromHost("localhost")).toBeNull();
     expect(slugFromHost("localhost:3000")).toBeNull();
+  });
+
+  it("extracts a tenant slug from {slug}.localhost (local Host smoke)", () => {
+    expect(slugFromHost("lona.localhost")).toBe("lona");
+    expect(slugFromHost("lona.localhost:3000")).toBe("lona");
+    expect(slugFromHost("sara-cuts.localhost:3000")).toBe("sara-cuts");
   });
 
   it("returns null for null / empty / whitespace", () => {
@@ -62,7 +68,7 @@ describe("slugFromHost", () => {
     expect(slugFromHost("")).toBeNull();
   });
 
-  it("returns null for hosts that aren't *.solohub.nl", () => {
+  it("returns null for hosts that aren't *.solohub.nl or *.localhost", () => {
     expect(slugFromHost("solohub.com")).toBeNull();
     expect(slugFromHost("sara.solohub.com")).toBeNull();
     expect(slugFromHost("evil.example.com")).toBeNull();

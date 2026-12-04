@@ -34,7 +34,6 @@ const ROLES = [
 
 interface StaffEditFormProps {
   staffId: string;
-  tenantId: string;
   brand: string;
   hasPortal: boolean;
   initial: {
@@ -50,7 +49,6 @@ interface StaffEditFormProps {
 
 export default function StaffEditForm({
   staffId,
-  tenantId,
   brand,
   hasPortal,
   initial,
@@ -71,7 +69,6 @@ export default function StaffEditForm({
 
     const formData = new FormData();
     formData.append("staff_id", staffId);
-    formData.append("tenant_id", tenantId);
     formData.append("name", name);
     formData.append("role", role);
     formData.append("email", email);
@@ -194,6 +191,7 @@ export default function StaffEditForm({
 
             <div className="flex flex-col gap-4">
               <ImageUploadField
+                purpose="profile"
                 label="Profile photo"
                 value={avatarUrl}
                 onChange={setAvatarUrl}
@@ -287,7 +285,6 @@ export default function StaffEditForm({
                 if (!confirm("Are you sure? This cannot be undone.")) return;
                 const fd = new FormData();
                 fd.append("id", staffId);
-                fd.append("tenant_id", tenantId);
                 await fetch("/api/staff/delete", { method: "POST", body: fd });
                 window.location.href = "/staff";
               }}

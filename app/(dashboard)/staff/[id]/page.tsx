@@ -160,7 +160,6 @@ export default async function StaffDetailPage({
                     className="w-full sm:w-auto"
                   >
                     <input type="hidden" name="id" value={id} />
-                    <input type="hidden" name="tenant_id" value={tenant.id} />
                     <Button
                       type="submit"
                       variant="secondary"
@@ -249,7 +248,6 @@ export default async function StaffDetailPage({
       {/* Tabs */}
       <StaffTabs
         staffId={id}
-        tenantId={tenant.id}
         staffName={member.name}
         staffEmail={member.email}
         hasPortal={!!member.password_hash}

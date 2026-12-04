@@ -10,6 +10,8 @@ import {
 } from "@/config/packages";
 import type { Tenant } from "@/types/tenant";
 
+type TenantPlanRef = Pick<Tenant, "id" | "plan_tier">;
+
 type PackageRow = {
   id: PackageId;
   name: string;
@@ -112,7 +114,7 @@ async function getTenantOverrideMap(tenantId: string) {
   >;
 }
 
-export async function hasPackageFeature(tenant: Tenant, key: PackageBooleanKey) {
+export async function hasPackageFeature(tenant: TenantPlanRef, key: PackageBooleanKey) {
   const packageMap = await getPackageMap();
   const packageId = tenant.plan_tier as PackageId;
   const baseValue = Boolean(packageMap[packageId]?.entitlements[key] ?? false);
@@ -121,7 +123,7 @@ export async function hasPackageFeature(tenant: Tenant, key: PackageBooleanKey) 
   return typeof override === "boolean" ? override : baseValue;
 }
 
-export async function getPackageLimit(tenant: Tenant, key: PackageLimitKey) {
+export async function getPackageLimit(tenant: TenantPlanRef, key: PackageLimitKey) {
   const packageMap = await getPackageMap();
   const packageId = tenant.plan_tier as PackageId;
   const baseValue = packageMap[packageId]?.entitlements[key];

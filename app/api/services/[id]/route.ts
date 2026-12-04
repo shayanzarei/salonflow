@@ -1,5 +1,5 @@
 import pool from "@/lib/db";
-import { getTenant } from "@/lib/tenant";
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import { SERVICE_CATEGORIES } from "@/lib/service-categories";
 import { loadServiceDetail } from "@/lib/services/service-detail";
 import { NextRequest, NextResponse } from "next/server";
@@ -17,10 +17,9 @@ export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const tenant = await getTenant();
-  if (!tenant) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const guard = await requireOwnerTenant();
+  if (guard.error) return guard.error;
+  const tenant = guard.tenant;
 
   const { id } = await context.params;
   const detail = await loadServiceDetail(pool, tenant.id, id);
@@ -35,10 +34,9 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const tenant = await getTenant();
-  if (!tenant) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const guard = await requireOwnerTenant();
+  if (guard.error) return guard.error;
+  const tenant = guard.tenant;
 
   const { id } = await context.params;
   let body: PatchBody;
@@ -109,10 +107,9 @@ export async function DELETE(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const tenant = await getTenant();
-  if (!tenant) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const guard = await requireOwnerTenant();
+  if (guard.error) return guard.error;
+  const tenant = guard.tenant;
 
   const { id } = await context.params;
   const result = await pool.query(

@@ -48,12 +48,10 @@ export default function AddBookingForm({
   services,
   staffList,
   brand,
-  tenantId,
 }: {
   services: Service[];
   staffList: Staff[];
   brand: string;
-  tenantId: string;
 }) {
   const router = useRouter();
   const [clientName, setClientName] = useState("");
@@ -118,7 +116,6 @@ export default function AddBookingForm({
 
     try {
       const formData = new FormData();
-      formData.append("tenant_id", tenantId);
       formData.append("client_name", clientName);
       formData.append("client_email", clientEmail);
       formData.append("client_phone", normalizedPhone ?? "");

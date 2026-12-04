@@ -1,15 +1,12 @@
-import { requireOwner } from "@/lib/require-owner";
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import pool from "@/lib/db";
 import { hasPackageFeature } from "@/lib/packages";
-import { getTenant } from "@/lib/tenant";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
-  const guard = await requireOwner();
+  const guard = await requireOwnerTenant();
   if (guard.error) return guard.error;
-
-  const tenant = await getTenant();
-  if (!tenant) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const tenant = guard.tenant;
   const galleryEnabled = await hasPackageFeature(tenant, "gallery");
   if (!galleryEnabled) {
     return NextResponse.json(

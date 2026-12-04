@@ -1,3 +1,5 @@
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
+import { rateLimit } from "@/lib/rate-limit";
 import { getStripeClient } from "@/lib/stripe";
 import { insertStripePaymentLog } from "@/lib/stripe-payment-logs";
 import { NextRequest, NextResponse } from "next/server";
@@ -24,12 +26,6 @@ const VALID_PLANS = new Set<PlanId>(["solo", "hub", "agency"]);
 const VALID_CYCLES = new Set<BillingCycle>(["monthly", "annual"]);
 
 export async function POST(request: NextRequest) {
-  // ── Beta kill-switch ─────────────────────────────────────────────────────
-  // SoloHub is in private beta. The legal entity is not yet incorporated, so
-  // we cannot legally collect payment. The pricing page no longer renders a
-  // button that hits this route, but a stale bookmark or direct curl could
-  // still land here; refuse explicitly. Set BETA_MODE=false in the
-  // environment to flip back on once the entity is registered.
   if (process.env.BETA_MODE !== "false") {
     return NextResponse.json(
       {
@@ -39,19 +35,20 @@ export async function POST(request: NextRequest) {
       { status: 503 }
     );
   }
-  // ─────────────────────────────────────────────────────────────────────────
 
   try {
     const body = (await request.json()) as {
       plan?: string;
       billingCycle?: string;
+      // Intentionally ignored if present — never trust client price IDs / tenant ids.
       email?: string;
       trialEndsAt?: string;
+      tenant_id?: string;
+      priceId?: string;
     };
 
     const plan = (body.plan ?? "").toLowerCase() as PlanId;
     const billingCycle = (body.billingCycle ?? "").toLowerCase() as BillingCycle;
-    const email = body.email?.trim().toLowerCase();
 
     if (!VALID_PLANS.has(plan) || !VALID_CYCLES.has(billingCycle)) {
       return NextResponse.json({ error: "Invalid plan selection." }, { status: 400 });
@@ -65,14 +62,51 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // If the user is still in their trial, carry remaining days into the Stripe
-    // subscription so they aren't charged until the original trial end date.
+    const ownerGuard = await requireOwnerTenant();
+    const ownerTenant =
+      "tenant" in ownerGuard && ownerGuard.tenant ? ownerGuard.tenant : null;
+
+    // Public (no session) path is rate-limited; owner upgrades are not.
+    if (!ownerTenant) {
+      const ip =
+        request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+        request.headers.get("x-real-ip") ||
+        "unknown";
+      const limited = rateLimit({
+        key: `stripe-checkout:${ip}`,
+        limit: 10,
+        windowMs: 60_000,
+      });
+      if (!limited.ok) {
+        return NextResponse.json(
+          { error: "Too many requests. Try again shortly." },
+          {
+            status: 429,
+            headers: { "Retry-After": String(limited.retryAfterSec) },
+          }
+        );
+      }
+    }
+
+    // Trial carry-over: only for logged-in owners, from the tenant row — never body.trialEndsAt.
     let trialEnd: number | undefined;
-    if (body.trialEndsAt) {
-      const trialTs = Math.floor(new Date(body.trialEndsAt).getTime() / 1000);
-      const nowTs = Math.floor(Date.now() / 1000);
-      if (trialTs > nowTs) {
-        trialEnd = trialTs;
+    let clientReferenceId: string | undefined;
+    let customerEmail: string | undefined;
+    let existingCustomerId: string | undefined;
+
+    if (ownerTenant) {
+      clientReferenceId = ownerTenant.id;
+      customerEmail = ownerTenant.owner_email?.trim().toLowerCase() || undefined;
+      existingCustomerId = ownerTenant.stripe_customer_id || undefined;
+
+      if (ownerTenant.trial_ends_at) {
+        const trialTs = Math.floor(
+          new Date(ownerTenant.trial_ends_at).getTime() / 1000
+        );
+        const nowTs = Math.floor(Date.now() / 1000);
+        if (trialTs > nowTs) {
+          trialEnd = trialTs;
+        }
       }
     }
 
@@ -85,25 +119,13 @@ export async function POST(request: NextRequest) {
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: `${baseUrl}/pricing/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/pricing/checkout/cancel`,
-      customer_email: email || undefined,
+      ...(existingCustomerId
+        ? { customer: existingCustomerId }
+        : customerEmail
+          ? { customer_email: customerEmail }
+          : {}),
+      ...(clientReferenceId ? { client_reference_id: clientReferenceId } : {}),
       allow_promotion_codes: true,
-      // ── VAT / Stripe Tax (disabled during free beta) ────────────────────
-      // SoloHub is not yet incorporated and has no VAT registration, so we
-      // cannot legally collect BTW. When the entity is registered:
-      //   1) enable Stripe Tax in the dashboard (Settings → Tax) with the
-      //      NL origin address and a NL VAT registration;
-      //   2) set tax_behavior = "exclusive" on every Stripe Price;
-      //   3) re-enable the three lines below.
-      // The success page and confirmation email already render a tax
-      // breakdown when Stripe returns total_details.amount_tax > 0, so
-      // turning this back on later requires no further code changes.
-      //
-      // automatic_tax: { enabled: true },
-      // tax_id_collection: { enabled: true },
-      // billing_address_collection: "required",
-      // ────────────────────────────────────────────────────────────────────
-      // Stamp plan info on the subscription itself so webhooks can read it later
-      // (e.g. when the user upgrades or downgrades via the Customer Portal).
       subscription_data: {
         ...(trialEnd ? { trial_end: trialEnd } : {}),
         metadata: { plan, billingCycle },
@@ -118,12 +140,15 @@ export async function POST(request: NextRequest) {
       source: "api",
       event_type: "checkout.session.created",
       checkout_session_id: session.id,
-      customer_email: email ?? null,
+      customer_email: customerEmail ?? null,
       plan,
       billing_cycle: billingCycle,
       payment_status: session.payment_status,
       livemode: session.livemode,
-      metadata: { price_id: priceId },
+      metadata: {
+        price_id: priceId,
+        path: ownerTenant ? "owner" : "public",
+      },
     });
 
     return NextResponse.json({ url: session.url });

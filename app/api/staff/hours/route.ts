@@ -1,13 +1,12 @@
-import { requireOwner } from "@/lib/require-owner";
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import pool from "@/lib/db";
-import { getTenant } from "@/lib/tenant";
 import { NextRequest, NextResponse } from "next/server";
 
 // GET /api/staff/hours?staffId=X
 export async function GET(req: NextRequest) {
-  const tenant = await getTenant();
-  if (!tenant)
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const guard = await requireOwnerTenant();
+  if (guard.error) return guard.error;
+  const tenant = guard.tenant;
 
   const staffId = new URL(req.url).searchParams.get("staffId");
   if (!staffId)
@@ -27,12 +26,9 @@ export async function GET(req: NextRequest) {
 // POST /api/staff/hours
 // Body: { staffId, hours: [{ day_of_week, start_time, end_time, is_working }] }
 export async function POST(req: NextRequest) {
-  const guard = await requireOwner();
+  const guard = await requireOwnerTenant();
   if (guard.error) return guard.error;
-
-  const tenant = await getTenant();
-  if (!tenant)
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const tenant = guard.tenant;
 
   const body = await req.json() as {
     staffId: string;

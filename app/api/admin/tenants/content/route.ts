@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/require-admin";
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
 
@@ -9,6 +10,9 @@ import pool from '@/lib/db';
  * text the operator wrote) rather than scheduling data.
  */
 export async function POST(req: NextRequest) {
+  const guard = await requireAdmin();
+  if (guard.error) return guard.error;
+
   try {
     const formData = await req.formData();
     const tenant_id = formData.get('tenant_id') as string;

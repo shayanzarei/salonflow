@@ -338,3 +338,57 @@ export function todayInZone(ianaZone: string): string {
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
+
+/** Pad civil calendar parts into YYYY-MM-DD. */
+export function formatYmd(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** Parse YYYY-MM-DD into numeric parts. Throws on malformed input. */
+export function parseYmd(ymd: string): { year: number; month: number; day: number } {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!m) throw new Error(`Invalid YYYY-MM-DD: ${ymd}`);
+  return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) };
+}
+
+/**
+ * Civil-calendar month arithmetic on a YYYY-MM-DD string (UTC Date used only
+ * as a Y/M/D calculator — not as a wall-clock in any runtime zone).
+ */
+export function addMonthsYmd(ymd: string, deltaMonths: number): string {
+  const { year, month, day } = parseYmd(ymd);
+  const utc = new Date(Date.UTC(year, month - 1 + deltaMonths, 1));
+  const y = utc.getUTCFullYear();
+  const m = utc.getUTCMonth() + 1;
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return formatYmd(y, m, Math.min(day, lastDay));
+}
+
+/** Days in the civil month of `ymd` (1–31). */
+export function daysInMonthYmd(ymd: string): number {
+  const { year, month } = parseYmd(ymd);
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/**
+ * Build a Sunday-first month grid of YYYY-MM-DD cells for a salon zone.
+ * Leading nulls pad before day 1; trailing days of the month are included.
+ */
+export function monthGridYmd(
+  monthYmd: string,
+  salonZone: string
+): (string | null)[] {
+  const { year, month } = parseYmd(monthYmd);
+  const first = formatYmd(year, month, 1);
+  const firstDow = dayOfWeekInZone(first, salonZone); // 0=Sun
+  const count = daysInMonthYmd(first);
+  const cells: (string | null)[] = [];
+  for (let i = 0; i < firstDow; i++) cells.push(null);
+  for (let d = 1; d <= count; d++) cells.push(formatYmd(year, month, d));
+  return cells;
+}
+
+/** Lexicographic compare of YYYY-MM-DD strings (equal calendars only). */
+export function compareYmd(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}

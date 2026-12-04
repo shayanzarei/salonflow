@@ -98,6 +98,16 @@ export default function BookingConfirmForm({
         return;
       }
 
+      // UX-03: race/conflict — send the customer back for fresh slots.
+      if (res.status === 409) {
+        const params = new URLSearchParams();
+        params.set("conflict", "1");
+        if (serviceId) params.set("service", serviceId);
+        if (staffId) params.set("staff", staffId);
+        window.location.assign(`/book/time?${params.toString()}`);
+        return;
+      }
+
       setErrorMessage(
         (body && typeof body.error === "string" && body.error) ||
           labels.genericError

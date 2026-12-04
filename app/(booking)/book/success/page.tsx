@@ -75,6 +75,15 @@ export default async function SuccessPage({
       : DEFAULT_FALLBACK_TIMEZONE;
 
   const bookedAt = bookingData ? new Date(bookingData.booking_start_utc) : null;
+  const bookedEnd = bookingData
+    ? new Date(bookingData.booking_end_utc)
+    : null;
+
+  function googleCalendarDates(start: Date, end: Date): string {
+    const fmt = (d: Date) =>
+      d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    return `${fmt(start)}/${fmt(end)}`;
+  }
   const salonName = tenant?.name ?? "the salon";
   const priceNum =
     bookingData != null
@@ -246,8 +255,8 @@ export default async function SuccessPage({
         <div className="flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-8">
           <a
             href={
-              bookedAt
-                ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(bookingData?.service_name ?? t.booking.success.calendarEventDefault)}&dates=${bookedAt.toISOString().replace(/[-:]/g, "").split(".")[0]}Z/${bookedAt.toISOString().replace(/[-:]/g, "").split(".")[0]}Z`
+              bookedAt && bookedEnd
+                ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(bookingData?.service_name ?? t.booking.success.calendarEventDefault)}&dates=${googleCalendarDates(bookedAt, bookedEnd)}`
                 : "#"
             }
             target="_blank"

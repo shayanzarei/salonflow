@@ -39,4 +39,23 @@ describe("BookingConfirmForm success redirect", () => {
     expect(src).toContain("/book/success?booking=");
     expect(src).toContain("body.id");
   });
+
+  it("UX-03: 409 redirects to /book/time with conflict=1", () => {
+    expect(src).toContain("res.status === 409");
+    expect(src).toContain('/book/time?');
+    expect(src).toContain('conflict');
+  });
+});
+
+describe("TZ-06 Google Calendar end time", () => {
+  const src = readFileSync(
+    path.join(process.cwd(), "app/(booking)/book/success/page.tsx"),
+    "utf8"
+  );
+
+  it("uses booking_end_utc for the calendar dates range", () => {
+    expect(src).toContain("booking_end_utc");
+    expect(src).toContain("googleCalendarDates");
+    expect(src).toContain("bookedEnd");
+  });
 });

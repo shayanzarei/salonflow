@@ -52,27 +52,47 @@ export async function computeSlots(input: {
   /** YYYY-MM-DD in the salon's local calendar. */
   date: string;
   tenantId: string;
+  /**
+   * Owner manual booking only. Appointment overlap still blocks the slot;
+   * the cleaning/prep buffer does not.
+   */
+  ignoreBuffer?: boolean;
 }): Promise<Slot[]> {
-  const { serviceId, staffId, date, tenantId } = input;
+  const { serviceId, staffId, date, tenantId, ignoreBuffer = false } = input;
 
   // ── 0. Resolve the salon's IANA zone. Everything below is anchored on it.
   //      Falling back to DEFAULT_FALLBACK_TIMEZONE preserves the historic
   //      behaviour for any tenant whose iana_timezone is somehow unset.
   const tenantRes = await pool.query(
-    `SELECT iana_timezone FROM tenants WHERE id = $1`,
+    `SELECT iana_timezone, slot_interval_mins FROM tenants WHERE id = $1`,
     [tenantId]
   );
   const rawZone = (tenantRes.rows[0]?.iana_timezone ?? "") as string;
   const salonZone =
     rawZone && isValidIanaTimezone(rawZone) ? rawZone : DEFAULT_FALLBACK_TIMEZONE;
+  const rawInterval = tenantRes.rows[0]?.slot_interval_mins;
+  const intervalMins =
+    rawInterval == null || rawInterval === ""
+      ? null
+      : Number(rawInterval);
+  const stepMins =
+    intervalMins != null && Number.isFinite(intervalMins) && intervalMins > 0
+      ? intervalMins
+      : null;
 
-  // ── 1. Service duration
+  // ── 1. Service duration and the gap after it.
   const serviceRes = await pool.query(
-    `SELECT duration_mins FROM services WHERE id = $1 AND tenant_id = $2`,
+    `SELECT duration_mins, buffer_after_mins FROM services WHERE id = $1 AND tenant_id = $2`,
     [serviceId, tenantId]
   );
   if (!serviceRes.rows[0]) return [];
   const durationMins: number = parseInt(serviceRes.rows[0].duration_mins);
+  const rawBuffer = Number(serviceRes.rows[0].buffer_after_mins);
+  const bufferMins = ignoreBuffer
+    ? 0
+    : Number.isFinite(rawBuffer) && rawBuffer > 0
+      ? Math.min(120, Math.trunc(rawBuffer))
+      : 0;
 
   // The staff member must belong to the same tenant as the service — never
   // expose another salon's staff schedule through a forged staffId.
@@ -170,18 +190,22 @@ export async function computeSlots(input: {
   // the slot — producing the divergence where availability says "free" and
   // create says "already booked".
   //
-  // The predicate body (status set + open-interval overlap on
-  // booking_start_utc / booking_end_utc) MUST stay in lock-step with
-  // lib/conflict-check.ts. We can't share the helper here because we need
-  // multiple rows back (to bucket per slot) rather than a single existence
-  // check, but the rule is the same.
+  // The predicate body (status set + open-interval overlap, each side
+  // extended by that service's buffer_after_mins) MUST stay in lock-step
+  // with lib/conflict-check.ts. We can't share the helper here because we
+  // need multiple rows back (to bucket per slot) rather than a single
+  // existence check, but the rule is the same. The GiST constraint covers
+  // the stored appointment only; the buffer is enforced here and in
+  // findConflictingBooking().
   const bookingsRes = await pool.query(
-    `SELECT b.booking_start_utc, b.booking_end_utc
+    `SELECT b.booking_start_utc, b.booking_end_utc,
+            COALESCE(s.buffer_after_mins, 0) AS buffer_after_mins
      FROM bookings b
+     JOIN services s ON s.id = b.service_id
      WHERE b.staff_id = $1
        AND b.status IN ('confirmed', 'pending')
        AND b.booking_start_utc < $3::timestamptz
-       AND b.booking_end_utc   > $2::timestamptz`,
+       AND (b.booking_end_utc + (COALESCE(s.buffer_after_mins, 0) * INTERVAL '1 minute')) > $2::timestamptz`,
     [staffId, dayStartUtc.toISOString(), dayEndUtc.toISOString()]
   );
 
@@ -198,7 +222,10 @@ export async function computeSlots(input: {
       const endUtc = new Date(b.booking_end_utc as string);
       const startLocalMin = utcToSalonMinutes(startUtc, salonZone, dayStartUtc);
       const endLocalMin = utcToSalonMinutes(endUtc, salonZone, dayStartUtc);
-      return { start: startLocalMin, end: endLocalMin };
+      const existingBuffer = ignoreBuffer
+        ? 0
+        : Math.max(0, Number(b.buffer_after_mins) || 0);
+      return { start: startLocalMin, end: endLocalMin + existingBuffer };
     });
 
   // ── 6. Guard against past slots for today, evaluated in the salon's zone.
@@ -213,12 +240,16 @@ export async function computeSlots(input: {
   // ── 7. Generate slots within working hours.
   const slots: Slot[] = [];
 
+  const step = stepMins ?? durationMins;
+  // Duration and buffer both have to finish before closing. A buffer that
+  // runs past the last working minute is not offered.
   for (
     let slotStart = startTotal;
-    slotStart + durationMins <= endTotal;
-    slotStart += durationMins
+    slotStart + durationMins + bufferMins <= endTotal;
+    slotStart += step
   ) {
     const slotEnd = slotStart + durationMins;
+    const occupiedEnd = slotEnd + bufferMins;
 
     const h = Math.floor(slotStart / 60);
     const m = slotStart % 60;
@@ -250,7 +281,7 @@ export async function computeSlots(input: {
     }
 
     const hasConflict = blocked.some(
-      (b) => slotStart < b.end && slotEnd > b.start
+      (b) => slotStart < b.end && occupiedEnd > b.start
     );
     if (hasConflict) {
       slots.push({ isoTime, wallClockTime, label, period, available: false, reason: "booked" });

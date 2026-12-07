@@ -7,6 +7,7 @@ import { Card } from "@/components/ds/Card";
 import { Input } from "@/components/ds/Input";
 import { Select } from "@/components/ds/Select";
 import { CalendarIcon, SearchIcon, UserIcon } from "@/components/ui/Icons";
+import { useLocale } from "@/lib/i18n/context";
 import { isValidPhone, normalizePhoneInput, PHONE_INPUT_PATTERN } from "@/lib/phone";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -61,7 +62,10 @@ export default function AddBookingForm({
   const [staffId, setStaffId] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
+  const { t } = useLocale();
+  const scheduling = t.dashboard.scheduling;
   const [status, setStatus] = useState("confirmed");
+  const [skipBuffer, setSkipBuffer] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Client[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -124,6 +128,7 @@ export default function AddBookingForm({
       formData.append("date", date);
       formData.append("time", time);
       formData.append("status", status);
+      if (skipBuffer) formData.append("skip_buffer", "1");
 
       const res = await fetch("/api/bookings/manual", {
         method: "POST",
@@ -171,7 +176,7 @@ export default function AddBookingForm({
       setTime("");
       try {
         const res = await fetch(
-          `/api/bookings/availability?serviceId=${serviceId}&staffId=${staffId}&date=${date}`,
+          `/api/bookings/availability?serviceId=${serviceId}&staffId=${staffId}&date=${date}${skipBuffer ? "&ignoreBuffer=1" : ""}`,
           { cache: "no-store" }
         );
         if (!res.ok) {
@@ -199,7 +204,7 @@ export default function AddBookingForm({
     return () => {
       active = false;
     };
-  }, [canLoadAvailability, date, serviceId, staffId]);
+  }, [canLoadAvailability, date, serviceId, staffId, skipBuffer]);
 
   const statusConfig: { value: string; label: string; variant: "success" | "warning" }[] = [
     { value: "confirmed", label: "Confirmed", variant: "success" },
@@ -386,6 +391,18 @@ export default function AddBookingForm({
                       </option>
                     ))}
                   </Select>
+                  <label className="mt-2 flex items-start gap-2 text-caption text-ink-600">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={skipBuffer}
+                      onChange={(e) => setSkipBuffer(e.target.checked)}
+                    />
+                    <span>
+                      <span className="font-medium text-ink-800">{scheduling.skipBuffer}</span>
+                      <span className="mt-0.5 block text-ink-500">{scheduling.skipBufferHelp}</span>
+                    </span>
+                  </label>
                   {availabilityError ? (
                     <p className="mt-1 text-caption text-danger-600">{availabilityError}</p>
                   ) : null}

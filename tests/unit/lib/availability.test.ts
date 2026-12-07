@@ -29,6 +29,7 @@ vi.mock("@/lib/db", () => ({
 
 // Import AFTER the mock is registered.
 import { computeSlots, isOfferedAvailableSlot } from "@/lib/availability";
+import { todayInZone } from "@/lib/timezone";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -552,6 +553,158 @@ describe("isOfferedAvailableSlot (CON-01)", () => {
       salonZone: "Europe/Amsterdam",
     });
     expect(ok).toBe(false);
+  });
+});
+
+describe("BW-17 slot interval and buffer", () => {
+  function scriptGrid(opts: {
+    interval: number | null;
+    duration?: number;
+    buffer?: number;
+    bookings?: Record<string, unknown>[];
+    staffStart?: string;
+    staffEnd?: string;
+    salonStart?: string;
+    salonEnd?: string;
+  }) {
+    scriptQueries(
+      {
+        rows: [
+          {
+            iana_timezone: "Europe/Amsterdam",
+            slot_interval_mins: opts.interval,
+          },
+        ],
+      },
+      {
+        rows: [
+          {
+            duration_mins: opts.duration ?? 60,
+            buffer_after_mins: opts.buffer ?? 0,
+          },
+        ],
+      },
+      { rows: [{}] },
+      {
+        rows: [
+          {
+            start_time: opts.staffStart ?? "09:00:00",
+            end_time: opts.staffEnd ?? "17:00:00",
+            is_working: true,
+          },
+        ],
+      },
+      {
+        rows: [
+          {
+            start_time: opts.salonStart ?? "09:00:00",
+            end_time: opts.salonEnd ?? "17:00:00",
+            is_working: true,
+          },
+        ],
+      },
+      { rows: opts.bookings ?? [] }
+    );
+  }
+
+  it("offers a 15-minute grid for a 60-minute service, last start 16:00", async () => {
+    scriptGrid({ interval: 15 });
+    const slots = await computeSlots(STD_INPUT);
+    expect(slots).toHaveLength(29);
+    expect(slots[0].wallClockTime).toBe("09:00");
+    expect(slots[slots.length - 1].wallClockTime).toBe("16:00");
+    expect(slots.map((s) => s.wallClockTime)).toContain("09:15");
+    expect(slots.map((s) => s.wallClockTime)).toContain("09:30");
+  });
+
+  it("keeps the old hourly grid when the interval is null", async () => {
+    scriptGrid({ interval: null });
+    const slots = await computeSlots(STD_INPUT);
+    expect(slots.map((s) => s.wallClockTime)).toEqual([
+      "09:00",
+      "10:00",
+      "11:00",
+      "12:00",
+      "13:00",
+      "14:00",
+      "15:00",
+      "16:00",
+    ]);
+  });
+
+  it("blocks 09:00 and 09:15 around a 09:30–10:30 booking, and leaves 10:30 free", async () => {
+    scriptGrid({
+      interval: 15,
+      bookings: [
+        {
+          booking_start_utc: "2026-06-15T07:30:00.000Z",
+          booking_end_utc: "2026-06-15T08:30:00.000Z",
+          buffer_after_mins: 0,
+        },
+      ],
+    });
+    const slots = await computeSlots(STD_INPUT);
+    const byTime = Object.fromEntries(slots.map((s) => [s.wallClockTime, s]));
+    expect(byTime["09:00"].available).toBe(false);
+    expect(byTime["09:15"].available).toBe(false);
+    expect(byTime["10:15"].available).toBe(false);
+    expect(byTime["10:30"].available).toBe(true);
+  });
+
+  it("extends that block by the existing booking's 15-minute buffer", async () => {
+    scriptGrid({
+      interval: 15,
+      bookings: [
+        {
+          booking_start_utc: "2026-06-15T07:30:00.000Z",
+          booking_end_utc: "2026-06-15T08:30:00.000Z",
+          buffer_after_mins: 15,
+        },
+      ],
+    });
+    const slots = await computeSlots(STD_INPUT);
+    const byTime = Object.fromEntries(slots.map((s) => [s.wallClockTime, s]));
+    expect(byTime["10:30"].available).toBe(false);
+    expect(byTime["10:45"].available).toBe(true);
+  });
+
+  it("still marks earlier today as past", async () => {
+    const today = todayInZone("Europe/Amsterdam");
+    scriptGrid({
+      interval: 60,
+      staffStart: "00:00:00",
+      staffEnd: "02:00:00",
+      salonStart: "00:00:00",
+      salonEnd: "02:00:00",
+    });
+    const slots = await computeSlots({ ...STD_INPUT, date: today });
+    const midnight = slots.find((s) => s.wallClockTime === "00:00");
+    expect(midnight?.available).toBe(false);
+    expect(midnight?.reason).toBe("past");
+  });
+
+  it("keeps spring-forward and fall-back UTC instants from the timezone contract", async () => {
+    scriptGrid({
+      interval: null,
+      staffStart: "04:00:00",
+      staffEnd: "05:00:00",
+      salonStart: "04:00:00",
+      salonEnd: "05:00:00",
+    });
+    const spring = await computeSlots({ ...STD_INPUT, date: "2026-03-29" });
+    expect(spring[0].wallClockTime).toBe("04:00");
+    expect(spring[0].isoTime).toBe("2026-03-29T02:00:00.000Z");
+
+    scriptGrid({
+      interval: null,
+      staffStart: "03:30:00",
+      staffEnd: "04:30:00",
+      salonStart: "03:30:00",
+      salonEnd: "04:30:00",
+    });
+    const fall = await computeSlots({ ...STD_INPUT, date: "2026-10-25" });
+    expect(fall[0].wallClockTime).toBe("03:30");
+    expect(fall[0].isoTime).toBe("2026-10-25T02:30:00.000Z");
   });
 });
 

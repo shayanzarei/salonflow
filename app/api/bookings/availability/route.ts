@@ -28,6 +28,7 @@ export async function GET(req: NextRequest) {
     staffId,
     date,
     tenantId: tenant.id,
+    ignoreBuffer: searchParams.get("ignoreBuffer") === "1",
   });
 
   return NextResponse.json(

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "@/lib/i18n/context";
 import { useEffect, useState, type ReactNode } from "react";
 
 const DURATION_PILLS = [30, 45, 60, 90, 120];
@@ -142,6 +143,35 @@ export function ServiceActiveToggle({
           style={{ left: on ? 24 : 3 }}
         />
       </button>
+    </div>
+  );
+}
+
+export function ServiceBufferField({ initial = 0 }: { initial?: number }) {
+  const { t } = useLocale();
+  const copy = t.dashboard.scheduling;
+  const [mins, setMins] = useState(initial);
+
+  return (
+    <div>
+      <label
+        htmlFor="buffer-after-mins"
+        className="mb-2 block text-caption font-semibold uppercase tracking-wider text-ink-400"
+      >
+        {copy.bufferLabel}
+      </label>
+      <input
+        id="buffer-after-mins"
+        type="number"
+        name="buffer_after_mins"
+        min={0}
+        max={120}
+        step={5}
+        value={mins}
+        onChange={(e) => setMins(parseInt(e.target.value, 10) || 0)}
+        className="min-h-10 w-full rounded-sm border border-ink-200 bg-ink-0 px-4 py-2.5 text-body-sm text-ink-900 hover:border-ink-300 focus-visible:border-brand-600 focus-visible:shadow-focus focus-visible:outline-none"
+      />
+      <p className="mt-2 text-caption text-ink-500">{copy.bufferHint}</p>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ds/Button";
 import { Select } from "@/components/ds/Select";
+import { useLocale } from "@/lib/i18n/context";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -44,13 +45,21 @@ const DEFAULT_DAY = { start_time: "09:00", end_time: "17:00", is_working: false 
 export default function SalonWorkingHoursForm({
   brand,
   initialHours,
+  initialSlotInterval,
   redirectTo = "",
 }: {
   brand: string;
   initialHours: DayHours[];
+  /** Null means start times follow the service length. */
+  initialSlotInterval: number | null;
   redirectTo?: string;
 }) {
+  const { t } = useLocale();
+  const copy = t.dashboard.scheduling;
   const router = useRouter();
+  const [slotInterval, setSlotInterval] = useState(
+    initialSlotInterval == null ? "same" : String(initialSlotInterval)
+  );
   const [hours, setHours] = useState<
     Record<number, Omit<DayHours, "day_of_week">>
   >(() => {
@@ -98,7 +107,11 @@ export default function SalonWorkingHoursForm({
       const response = await fetch("/api/settings/opening-hours", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ hours: payload, redirect_to: redirectTo }),
+        body: JSON.stringify({
+          hours: payload,
+          redirect_to: redirectTo,
+          slot_interval_mins: slotInterval === "same" ? null : Number(slotInterval),
+        }),
       });
 
       if (!response.ok) {
@@ -122,6 +135,29 @@ export default function SalonWorkingHoursForm({
 
   return (
     <div className="overflow-hidden rounded-lg border border-ink-200 bg-ink-0">
+      <div className="border-b border-ink-100 px-5 py-4">
+        <label
+          htmlFor="slot-interval"
+          className="mb-1 block text-body font-semibold text-ink-900"
+        >
+          {copy.slotIntervalLabel}
+        </label>
+        <p className="mb-3 text-body-sm text-ink-500">{copy.slotIntervalHelp}</p>
+        <select
+          id="slot-interval"
+          value={slotInterval}
+          onChange={(e) => {
+            setSlotInterval(e.target.value);
+            setSaved(false);
+          }}
+          className="min-h-10 w-full max-w-xs rounded-sm border border-ink-200 bg-ink-0 px-3 text-body-sm text-ink-900 focus-visible:border-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+        >
+          <option value="15">{copy.slot15}</option>
+          <option value="30">{copy.slot30}</option>
+          <option value="60">{copy.slot60}</option>
+          <option value="same">{copy.slotSameAsService}</option>
+        </select>
+      </div>
       <div className="border-b border-ink-100 px-5 py-4">
         <h2 className="text-body font-semibold text-ink-900">Working Hours</h2>
         <p className="mt-1 text-body-sm text-ink-500">

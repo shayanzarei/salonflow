@@ -109,6 +109,20 @@ export type DashboardSection = {
   reports: DashboardReportsSection;
   chrome: DashboardChromeSection;
   creditManagement: DashboardCreditManagementSection;
+  scheduling: DashboardSchedulingSection;
+};
+
+export type DashboardSchedulingSection = {
+  slotIntervalLabel: string;
+  slotIntervalHelp: string;
+  slot15: string;
+  slot30: string;
+  slot60: string;
+  slotSameAsService: string;
+  bufferLabel: string;
+  bufferHint: string;
+  skipBuffer: string;
+  skipBufferHelp: string;
 };
 
 export const dashboardEn: DashboardSection = {
@@ -216,6 +230,21 @@ export const dashboardEn: DashboardSection = {
   creditManagement: {
     nextAction: "Next action",
   },
+  scheduling: {
+    slotIntervalLabel: "Start times every",
+    slotIntervalHelp:
+      "How often a new appointment can start. It still lasts the full service length.",
+    slot15: "15 min",
+    slot30: "30 min",
+    slot60: "60 min",
+    slotSameAsService: "Same as service length",
+    bufferLabel: "Buffer after appointment (minutes)",
+    bufferHint:
+      "Blocked in your calendar for cleaning/prep; not shown to clients.",
+    skipBuffer: "Skip the buffer for this booking",
+    skipBufferHelp:
+      "This appointment may sit in another appointment's buffer. Real overlaps stay blocked.",
+  },
 };
 
 export const dashboardNl: DashboardSection = {
@@ -322,5 +351,20 @@ export const dashboardNl: DashboardSection = {
   },
   creditManagement: {
     nextAction: "Volgende actie",
+  },
+  scheduling: {
+    slotIntervalLabel: "Starttijden elke",
+    slotIntervalHelp:
+      "Hoe vaak een nieuwe afspraak mag starten. De afspraak duurt nog steeds de volle behandeltijd.",
+    slot15: "15 min",
+    slot30: "30 min",
+    slot60: "60 min",
+    slotSameAsService: "Zelfde als de duur van de dienst",
+    bufferLabel: "Buffer na de afspraak (minuten)",
+    bufferHint:
+      "Geblokkeerd in je agenda voor schoonmaken of voorbereiding; niet zichtbaar voor klanten.",
+    skipBuffer: "Buffer overslaan bij deze boeking",
+    skipBufferHelp:
+      "Deze afspraak mag in de buffer van een andere afspraak vallen. Echte overlapping blijft geblokkeerd.",
   },
 };

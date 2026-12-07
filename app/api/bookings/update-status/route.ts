@@ -45,9 +45,11 @@ export async function POST(req: NextRequest) {
     // active booking. Load times first so we can conflict-check before UPDATE.
     if (ACTIVE_STATUSES.has(status)) {
       const current = await pool.query(
-        `SELECT staff_id, booking_start_utc, booking_end_utc, status
-         FROM bookings
-         WHERE id = $1 AND tenant_id = $2`,
+        `SELECT b.staff_id, b.booking_start_utc, b.booking_end_utc, b.status,
+                COALESCE(s.buffer_after_mins, 0) AS buffer_after_mins
+         FROM bookings b
+         JOIN services s ON s.id = b.service_id
+         WHERE b.id = $1 AND b.tenant_id = $2`,
         [booking_id, tenant_id]
       );
       const row = current.rows[0] as
@@ -56,6 +58,7 @@ export async function POST(req: NextRequest) {
             booking_start_utc: string | Date;
             booking_end_utc: string | Date;
             status: string;
+            buffer_after_mins: number;
           }
         | undefined;
       if (!row) {
@@ -70,6 +73,7 @@ export async function POST(req: NextRequest) {
           startUtc,
           endUtc,
           excludeBookingId: booking_id,
+          bufferAfterMins: Number(row.buffer_after_mins) || 0,
         });
         if (conflictId) {
           return NextResponse.json(

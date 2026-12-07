@@ -1,4 +1,5 @@
 import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
+import { clampBufferMins } from "@/lib/conflict-check";
 import pool from "@/lib/db";
 import { SERVICE_CATEGORIES } from "@/lib/service-categories";
 import { NextRequest, NextResponse } from "next/server";
@@ -81,9 +82,9 @@ export async function POST(req: NextRequest) {
 
       const insert = await client.query(
         `INSERT INTO services (
-           tenant_id, name, description, price, duration_mins, category, category_id, image_url, is_active, is_draft
+           tenant_id, name, description, price, duration_mins, buffer_after_mins, category, category_id, image_url, is_active, is_draft
          )
-         VALUES ($1, $2, NULLIF($3, ''), $4, $5, $6, $7, NULLIF($8, ''), $9, $10)
+         VALUES ($1, $2, NULLIF($3, ''), $4, $5, $6, $7, $8, NULLIF($9, ''), $10, $11)
          RETURNING id`,
         [
           tenant.id,
@@ -91,6 +92,7 @@ export async function POST(req: NextRequest) {
           description,
           price,
           duration_mins,
+          clampBufferMins(Number(formData.get("buffer_after_mins") ?? 0)),
           category,
           categoryId,
           imageUrl,

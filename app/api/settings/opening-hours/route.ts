@@ -33,7 +33,17 @@ export async function POST(req: NextRequest) {
   const body = (await req.json()) as {
     hours: OpeningHourInput[];
     redirect_to?: string;
+    slot_interval_mins?: number | null;
   };
+  const allowedIntervals = new Set([5, 10, 15, 20, 30, 60]);
+  const slotInterval = body.slot_interval_mins;
+  if (
+    slotInterval !== undefined &&
+    slotInterval !== null &&
+    !allowedIntervals.has(slotInterval)
+  ) {
+    return NextResponse.json({ error: "Invalid start-time interval" }, { status: 400 });
+  }
   const hours = body.hours;
   const redirectToRaw = body.redirect_to ?? "";
   const redirectTo =
@@ -116,6 +126,12 @@ export async function POST(req: NextRequest) {
           ]
         );
       }
+    }
+    if (slotInterval !== undefined) {
+      await client.query(
+        `UPDATE tenants SET slot_interval_mins = $1 WHERE id = $2`,
+        [slotInterval, tenant.id]
+      );
     }
     await client.query("COMMIT");
   } catch (error) {

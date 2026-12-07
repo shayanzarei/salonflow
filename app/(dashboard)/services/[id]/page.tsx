@@ -1,5 +1,6 @@
 import {
   ServiceActiveToggle,
+  ServiceBufferField,
   ServiceDurationField,
 } from "@/components/dashboard/ServiceEditFormExtras";
 import { ServiceImageField } from "@/components/dashboard/ServiceImageField";
@@ -387,6 +388,8 @@ export default async function ServiceDetailPage({
                 />
                 <ServiceDurationField initial={detail.durationMinutes} brand={brand} />
               </div>
+
+              <ServiceBufferField initial={detail.bufferAfterMinutes} />
 
               <ServiceActiveToggle initial={detail.isActive} brand={brand} />
 

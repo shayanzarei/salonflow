@@ -116,6 +116,7 @@ export async function POST(req: NextRequest) {
         : DEFAULT_FALLBACK_TIMEZONE;
 
     const durationMins = Number(service.duration_mins);
+    const bufferAfterMins = Number(service.buffer_after_mins) || 0;
     const bookingEndUtc = new Date(bookingDate.getTime() + durationMins * 60_000);
 
     const assignResult = await pool.query(
@@ -144,6 +145,7 @@ export async function POST(req: NextRequest) {
       staffId: staff_id,
       startUtc: bookingDate.toISOString(),
       endUtc: bookingEndUtc.toISOString(),
+      bufferAfterMins,
     });
     if (conflictId) {
       return NextResponse.json(
@@ -168,6 +170,7 @@ export async function POST(req: NextRequest) {
         staffId: staff_id,
         startUtc: bookingDate.toISOString(),
         endUtc: bookingEndUtc.toISOString(),
+        bufferAfterMins,
       });
       if (raced) {
         return NextResponse.json(

@@ -113,10 +113,38 @@ describe("findConflictingBooking — query shape contract", () => {
       "staff-1",
       "2026-04-30T10:00:00Z",
       "2026-04-30T11:00:00Z",
+      0,
     ]);
-    // The open-interval test: existing.start < $3 (newEnd) AND existing.end > $2 (newStart)
-    expect(calls[0].sql).toMatch(/booking_start_utc\s*<\s*\$3/);
-    expect(calls[0].sql).toMatch(/booking_end_utc\s*>\s*\$2/);
+    // New end ($3) plus the new buffer ($4) vs existing start;
+    // existing end plus that service's buffer vs new start ($2).
+    expect(calls[0].sql).toMatch(
+      /booking_start_utc\s*<\s*\(\$3::timestamptz \+ \(\$4::int \* INTERVAL '1 minute'\)\)/
+    );
+    expect(calls[0].sql).toMatch(/buffer_after_mins/);
+    expect(calls[0].sql).toMatch(/>\s*\$2::timestamptz/);
+  });
+
+  it("passes the new service buffer and can ignore both buffers", async () => {
+    const withBuffer = makeDbStub([]);
+    await findConflictingBooking(withBuffer.db, {
+      staffId: "staff-1",
+      startUtc: "2026-04-30T10:00:00Z",
+      endUtc: "2026-04-30T11:00:00Z",
+      bufferAfterMins: 15,
+    });
+    expect(withBuffer.calls[0].params[3]).toBe(15);
+
+    const ignored = makeDbStub([]);
+    await findConflictingBooking(ignored.db, {
+      staffId: "staff-1",
+      startUtc: "2026-04-30T10:00:00Z",
+      endUtc: "2026-04-30T11:00:00Z",
+      bufferAfterMins: 15,
+      ignoreBuffer: true,
+    });
+    expect(ignored.calls[0].params[3]).toBe(0);
+    expect(ignored.calls[0].sql).toMatch(/booking_end_utc\s*>\s*\$2::timestamptz/);
+    expect(ignored.calls[0].sql).not.toMatch(/INTERVAL/);
   });
 
   it("with excludeBookingId, calls query with the id in position 2", async () => {
@@ -133,6 +161,7 @@ describe("findConflictingBooking — query shape contract", () => {
       "booking-42",
       "2026-04-30T10:00:00Z",
       "2026-04-30T11:00:00Z",
+      0,
     ]);
     expect(calls[0].sql).toMatch(/<>\s*\$2/);
   });

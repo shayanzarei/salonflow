@@ -50,15 +50,17 @@ export default function AddBookingForm({
   services,
   staffList,
   brand,
+  initialClient = null,
 }: {
   services: Service[];
   staffList: Staff[];
   brand: string;
+  initialClient?: Client | null;
 }) {
   const router = useRouter();
-  const [clientName, setClientName] = useState("");
-  const [clientEmail, setClientEmail] = useState("");
-  const [clientPhone, setClientPhone] = useState("");
+  const [clientName, setClientName] = useState(initialClient?.name ?? "");
+  const [clientEmail, setClientEmail] = useState(initialClient?.email ?? "");
+  const [clientPhone, setClientPhone] = useState(initialClient?.phone ?? "");
   const [serviceId, setServiceId] = useState("");
   const [staffId, setStaffId] = useState("");
   const [date, setDate] = useState("");

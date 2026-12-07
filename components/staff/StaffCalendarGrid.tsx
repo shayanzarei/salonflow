@@ -3,7 +3,9 @@
 import VisitNotes from "@/components/dashboard/VisitNotes";
 import { Avatar } from "@/components/ds/Avatar";
 import { CalendarIcon, ClockIcon, ScissorsIcon, SearchIcon, XIcon } from "@/components/ui/Icons";
+import { useLocale } from "@/lib/i18n/context";
 import { salonLocalParts } from "@/lib/timezone";
+import Link from "next/link";
 import { useState } from "react";
 
 interface Booking {
@@ -74,6 +76,7 @@ export default function StaffCalendarGrid({
   });
 
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const { t } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
@@ -496,6 +499,14 @@ export default function StaffCalendarGrid({
                 <p style={{ fontSize: 13, color: "#aaa", margin: 0 }}>
                   {selectedBooking.client_email}
                 </p>
+                {selectedBooking.client_id ? (
+                  <Link
+                    href={`/staff-portal/clients/${selectedBooking.client_id}`}
+                    style={{ fontSize: 12, fontWeight: 600 }}
+                  >
+                    {t.dashboard.customers.viewClient}
+                  </Link>
+                ) : null}
               </div>
             </div>
 

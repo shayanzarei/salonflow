@@ -63,6 +63,7 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 ### BW-18: Client records and notes — FIXED (2026-12-07)
 - A salon has one client record. New bookings match an existing client by email (ignoring case), then by phone. Notes can be linked to a visit and a service and show on the next visit. Notes can contain health data. Export and delete on the client page include those notes.
 - Verified on `studio-test-almere`: two bookings for Anna Case (`Anna.Case.bw18@example.com` and `anna.case.bw18@example.com`, 10 Dec 2026 09:00 and 11:00) created one client. A note on the 09:00 visit ("Colour 7.1 + 6% developer, 30 min") is visible on the 11:00 booking as the owner and in the staff portal. The public site, confirm, success, cancel, and review pages do not show it.
+- Customers list (2026-12-07): a future booking is the next appointment, not a visit, and spend stays €0 until the visit is past. Two clients both named Anna Case open different detail pages. Saving another client's email shows "This email belongs to BW17 Check" and does not save. Pinning the note shows it on the booking and in the staff portal. At 375px the detail page does not scroll sideways; at 1920px the profile and notes sit in two columns. A deleted client still returns 404.
 - Unit tests: email/phone matching, backfill grouping, staff cannot edit another staff member's note, another tenant gets 404, delete clears contact fields and notes.
 
 ### BW-17: Flexible appointment start times — FIXED (2026-12-07)

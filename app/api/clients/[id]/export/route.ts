@@ -19,7 +19,8 @@ export async function GET(
 
   const [clientRow, bookings, notes] = await Promise.all([
     pool.query(
-      `SELECT id, name, email, phone, created_at, updated_at
+      `SELECT id, name, email, phone, birthday::text AS birthday, client_info,
+              created_at, updated_at
        FROM clients WHERE id = $1 AND tenant_id = $2`,
       [id, guard.actor.tenantId]
     ),
@@ -32,7 +33,8 @@ export async function GET(
       [id, guard.actor.tenantId]
     ),
     pool.query(
-      `SELECT id, booking_id, service_id, author_staff_id, body, type, data, created_at, updated_at
+      `SELECT id, booking_id, service_id, author_staff_id, body, type, data,
+              pinned, created_at, updated_at
        FROM client_notes
        WHERE client_id = $1 AND tenant_id = $2
        ORDER BY created_at`,

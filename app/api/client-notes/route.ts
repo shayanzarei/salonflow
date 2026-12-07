@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   }
 
   const result = await pool.query(
-    `SELECT n.id, n.body, n.created_at, n.updated_at, n.author_staff_id,
+    `SELECT n.id, n.body, n.created_at, n.updated_at, n.pinned, n.author_staff_id,
             n.booking_id, n.service_id,
             st.name AS author_name,
             s.name AS service_name,
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
      LEFT JOIN services s ON s.id = n.service_id AND s.tenant_id = n.tenant_id
      LEFT JOIN bookings b ON b.id = n.booking_id AND b.tenant_id = n.tenant_id
      WHERE n.tenant_id = $1 AND n.client_id = $2
-     ORDER BY n.created_at DESC`,
+     ORDER BY n.pinned DESC, n.created_at DESC`,
     [actor.tenantId, clientId]
   );
   return NextResponse.json({ notes: result.rows });

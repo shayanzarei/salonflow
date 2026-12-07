@@ -3,19 +3,21 @@ import path from "node:path";
 import { planClientBackfill, type BackfillBooking } from "@/lib/client-backfill";
 import { findOrCreateClient } from "@/lib/clients";
 import { canReadClient, noteWriteAccess } from "@/lib/client-notes";
+import type { Pool } from "pg";
 import { describe, expect, it } from "vitest";
 
 type Call = { sql: string; params: unknown[] };
 
 function fakeDb(rowsFor: (sql: string, params: unknown[]) => Record<string, unknown>[]) {
   const calls: Call[] = [];
-  return {
+  const db = {
     calls,
     async query(sql: string, params: unknown[] = []) {
       calls.push({ sql, params });
       return { rows: rowsFor(sql, params) };
     },
   };
+  return db as typeof db & Pool;
 }
 
 describe("findOrCreateClient", () => {

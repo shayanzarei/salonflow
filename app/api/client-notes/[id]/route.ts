@@ -16,19 +16,37 @@ export async function PATCH(
   if (access === "forbidden") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const payload = (await req.json().catch(() => null)) as { body?: string } | null;
-  const text = noteBodyOrNull(payload?.body);
-  if (!text) {
-    return NextResponse.json(
-      { error: "Note must be between 1 and 5000 characters" },
-      { status: 400 }
-    );
+  const payload = (await req.json().catch(() => null)) as {
+    body?: string;
+    pinned?: boolean;
+  } | null;
+  const updates: string[] = [];
+  const values: unknown[] = [];
+  if (typeof payload?.pinned === "boolean") {
+    values.push(payload.pinned);
+    updates.push(`pinned = $${values.length}`);
   }
+  if (payload && "body" in payload) {
+    const text = noteBodyOrNull(payload.body);
+    if (!text) {
+      return NextResponse.json(
+        { error: "Note must be between 1 and 5000 characters" },
+        { status: 400 }
+      );
+    }
+    values.push(text);
+    updates.push(`body = $${values.length}`);
+    updates.push("updated_at = now()");
+  }
+  if (updates.length === 0) {
+    return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
+  }
+  values.push(id, guard.actor.tenantId);
   await pool.query(
     `UPDATE client_notes
-     SET body = $1, updated_at = now()
-     WHERE id = $2 AND tenant_id = $3`,
-    [text, id, guard.actor.tenantId]
+     SET ${updates.join(", ")}
+     WHERE id = $${values.length - 1} AND tenant_id = $${values.length}`,
+    values
   );
   return NextResponse.json({ ok: true });
 }

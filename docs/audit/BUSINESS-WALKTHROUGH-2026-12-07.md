@@ -37,6 +37,9 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 ### BW-05b: Footer social icons — FIXED (2026-12-07)
 - Verified: homepage footer has no Instagram/Facebook/YouTube icons and no `href="#"`. Resources lists FAQs and Contact only (no Blog) in en. Unused `footer.blog` strings removed from en and nl.
 
+### Chore: ESLint ignores local agent worktrees — DONE (2026-12-07)
+- Verified: `npm run lint` exits 0 after `.claude/**` was added to the ignores.
+
 ### BW-06: Demo booking shows fake data and accepts past times — FIXED (2026-12-07)
 - Verified: confirmation shows real date/time + Jitsi label; GET marks today’s past slots unavailable; POST `09:00` today → 400. Screenshot `tmp/bill01-artifacts/bw06-confirmation.png`.
 

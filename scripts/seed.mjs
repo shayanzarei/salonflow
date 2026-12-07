@@ -60,12 +60,12 @@ async function main() {
       `INSERT INTO tenants (
          name, slug, owner_email, owner_first_name, owner_last_name, owner_role,
          plan_tier, primary_color, password_hash, website_template,
-         tenant_status, website_status, is_admin, iana_timezone,
+         tenant_status, website_status, is_admin, iana_timezone, slot_interval_mins,
          trial_started_at, trial_ends_at, email_verified_at
        ) VALUES (
          'Super Admin', 'super-admin-seed', $1, 'Super', 'Admin', 'Founder',
          'agency', '#111111', $2, 'signature',
-         'active', 'draft', true, 'Europe/Amsterdam',
+         'active', 'draft', true, 'Europe/Amsterdam', 15,
          NOW(), NOW() + INTERVAL '365 days', NOW()
        )
        ON CONFLICT (slug) DO UPDATE SET
@@ -80,14 +80,14 @@ async function main() {
       `INSERT INTO tenants (
          name, slug, owner_email, owner_first_name, owner_last_name, owner_role,
          plan_tier, primary_color, password_hash, website_template,
-         tenant_status, website_status, is_admin, iana_timezone,
+         tenant_status, website_status, is_admin, iana_timezone, slot_interval_mins,
          tagline, about, address, phone,
          trial_started_at, trial_ends_at, email_verified_at,
          website_published_at, stripe_subscription_id
        ) VALUES (
          $1, $2, $3, 'Demo', 'Owner', 'Owner',
          'solo', '#1a1a1a', $4, 'signature',
-         'active', 'published', false, 'Europe/Amsterdam',
+         'active', 'published', false, 'Europe/Amsterdam', 15,
          'Book online', 'Disposable seed salon for local testing.',
          'Amsterdam', '+31600000000',
          NOW(), NOW() + INTERVAL '30 days', NOW(),
@@ -132,10 +132,10 @@ async function main() {
 
     const serviceRes = await client.query(
       `INSERT INTO services (
-         tenant_id, name, duration_mins, price, category, is_active, is_draft
+         tenant_id, name, duration_mins, buffer_after_mins, price, category, is_active, is_draft
        ) VALUES
-         ($1, 'Haircut', 30, 35, 'Hair', true, false),
-         ($1, 'Color', 60, 90, 'Hair', true, false)
+         ($1, 'Haircut', 30, 0, 35, 'Hair', true, false),
+         ($1, 'Color', 60, 0, 90, 'Hair', true, false)
        RETURNING id`,
       [tenantId]
     );

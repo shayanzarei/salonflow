@@ -16,13 +16,22 @@ export default async function OpeningHoursPage({
       ? redirect_to
       : "";
   const brand = tenant.primary_color ?? 'var(--color-brand-600)';
-  const result = await pool.query(
-    `SELECT day_of_week, start_time, end_time, is_working
-     FROM salon_working_hours
-     WHERE tenant_id = $1
-     ORDER BY day_of_week`,
-    [tenant.id]
-  );
+  const [result, intervalResult] = await Promise.all([
+    pool.query(
+      `SELECT day_of_week, start_time, end_time, is_working
+       FROM salon_working_hours
+       WHERE tenant_id = $1
+       ORDER BY day_of_week`,
+      [tenant.id]
+    ),
+    pool.query(
+      `SELECT slot_interval_mins FROM tenants WHERE id = $1`,
+      [tenant.id]
+    ),
+  ]);
+  const slotInterval = intervalResult.rows[0]?.slot_interval_mins;
+  const initialSlotInterval =
+    slotInterval == null ? null : Number(slotInterval);
 
   return (
     <div className="mx-auto max-w-3xl pb-12">
@@ -35,6 +44,7 @@ export default async function OpeningHoursPage({
       <SalonWorkingHoursForm
         brand={brand}
         initialHours={result.rows}
+        initialSlotInterval={initialSlotInterval}
         redirectTo={redirectTo}
       />
     </div>

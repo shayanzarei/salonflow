@@ -12,6 +12,7 @@ export type ServiceDetailApi = {
   category_name: string | null;
   description: string | null;
   durationMinutes: number;
+  bufferAfterMinutes: number;
   price: number;
   currency: string;
   totalBookings: number;
@@ -160,6 +161,7 @@ export async function loadServiceDetail(
     category_name,
     description: row.description ?? null,
     durationMinutes: row.duration_mins,
+    bufferAfterMinutes: Number(row.buffer_after_mins) || 0,
     price: parseFloat(String(row.price)),
     currency: DEFAULT_SERVICE_CURRENCY,
     totalBookings,

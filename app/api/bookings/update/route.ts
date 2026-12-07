@@ -58,6 +58,7 @@ export async function POST(req: NextRequest) {
     const date = formData.get("date") as string;
     const time = formData.get("time") as string;
     const status = formData.get("status") as string;
+    const ignoreBuffer = formData.get("skip_buffer") === "1";
 
     if (!booking_id || !service_id || !staff_id || !date || !time || !status) {
       return NextResponse.json(
@@ -141,6 +142,8 @@ export async function POST(req: NextRequest) {
       startUtc: startUtc.toISOString(),
       endUtc: endUtc.toISOString(),
       excludeBookingId: booking_id,
+      bufferAfterMins: Number(service.buffer_after_mins) || 0,
+      ignoreBuffer,
     });
     if (conflictId) {
       return NextResponse.json(

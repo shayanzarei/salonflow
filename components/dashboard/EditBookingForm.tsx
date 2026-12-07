@@ -3,6 +3,7 @@
 import { Button } from "@/components/ds/Button";
 import { Card } from "@/components/ds/Card";
 import { Select } from "@/components/ds/Select";
+import { useLocale } from "@/lib/i18n/context";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -79,7 +80,10 @@ export default function EditBookingForm({
   const [staffId, setStaffId] = useState(initialStaffId);
   const [date, setDate] = useState(initialDate);
   const [time, setTime] = useState(initialTime);
+  const { t } = useLocale();
+  const scheduling = t.dashboard.scheduling;
   const [status, setStatus] = useState(initialStatus);
+  const [skipBuffer, setSkipBuffer] = useState(false);
 
   const [availableSlots, setAvailableSlots] = useState<AvailabilitySlot[]>([]);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
@@ -113,7 +117,7 @@ export default function EditBookingForm({
       setAvailabilityError("");
       try {
         const res = await fetch(
-          `/api/bookings/availability?serviceId=${serviceId}&staffId=${staffId}&date=${date}`,
+          `/api/bookings/availability?serviceId=${serviceId}&staffId=${staffId}&date=${date}${skipBuffer ? "&ignoreBuffer=1" : ""}`,
           { cache: "no-store" }
         );
         if (!res.ok) {
@@ -151,7 +155,7 @@ export default function EditBookingForm({
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canLoadAvailability, date, serviceId, staffId]);
+  }, [canLoadAvailability, date, serviceId, staffId, skipBuffer]);
 
   // Build the list of options. If we're still on the original row and the
   // initial time isn't in the freshly-fetched slots (booked-itself excluded
@@ -195,6 +199,7 @@ export default function EditBookingForm({
       formData.append("date", date);
       formData.append("time", time);
       formData.append("status", status);
+      if (skipBuffer) formData.append("skip_buffer", "1");
 
       const res = await fetch("/api/bookings/update", {
         method: "POST",
@@ -303,6 +308,18 @@ export default function EditBookingForm({
                 </option>
               ))}
             </Select>
+            <label className="mt-2 flex items-start gap-2 text-caption text-ink-600">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={skipBuffer}
+                onChange={(e) => setSkipBuffer(e.target.checked)}
+              />
+              <span>
+                <span className="font-medium text-ink-800">{scheduling.skipBuffer}</span>
+                <span className="mt-0.5 block text-ink-500">{scheduling.skipBufferHelp}</span>
+              </span>
+            </label>
           </div>
         </div>
 

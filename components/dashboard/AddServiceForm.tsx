@@ -9,6 +9,7 @@ import { ScissorsIcon } from "@/components/ui/Icons";
 import { ImageUploadField } from "@/components/ui/ImageUploadField";
 import {
   ServiceActiveToggle,
+  ServiceBufferField,
   ServiceDurationField,
 } from "@/components/dashboard/ServiceEditFormExtras";
 import { getCategoryStyle } from "@/lib/service-categories";
@@ -226,6 +227,8 @@ export function AddServiceForm({
                   How long does this service take?
                 </p>
               </div>
+
+              <ServiceBufferField />
             </div>
           </Card>
 

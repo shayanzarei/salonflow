@@ -1,4 +1,5 @@
 import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
+import { clampBufferMins } from "@/lib/conflict-check";
 import pool from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -15,6 +16,7 @@ export async function POST(req: NextRequest) {
     const description = formData.get("description") as string;
     const price = formData.get("price") as string;
     const duration_mins = formData.get("duration_mins") as string;
+    const buffer_after_mins = clampBufferMins(Number(formData.get("buffer_after_mins") ?? 0));
     const categoryId = (formData.get("category_id") as string)?.trim() || null;
     const imageUrl = (formData.get("image_url") as string)?.trim() ?? "";
     const is_active = formData.get("is_active") === "true";
@@ -25,17 +27,19 @@ export async function POST(req: NextRequest) {
          description = NULLIF($2, ''),
          price = $3,
          duration_mins = $4,
-         category_id = $5,
-         category = CASE WHEN $5::uuid IS NOT NULL THEN NULL ELSE category END,
-         image_url = NULLIF($6, ''),
-         is_active = $7,
+         buffer_after_mins = $5,
+         category_id = $6,
+         category = CASE WHEN $6::uuid IS NOT NULL THEN NULL ELSE category END,
+         image_url = NULLIF($7, ''),
+         is_active = $8,
          is_draft = false
-       WHERE id = $8 AND tenant_id = $9`,
+       WHERE id = $9 AND tenant_id = $10`,
       [
         name,
         description,
         parseFloat(price),
         parseInt(duration_mins, 10),
+        buffer_after_mins,
         categoryId,
         imageUrl,
         is_active,

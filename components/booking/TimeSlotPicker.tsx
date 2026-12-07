@@ -456,7 +456,7 @@ export default function TimeSlotPicker({
                     >
                       {group.label}
                     </p>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    <div className="grid grid-cols-3 gap-2 md:grid-cols-4">
                       {group.slots.map((slot) => {
                         const isSlotSelected = selectedTime === slot.value;
                         const isBooked =
@@ -480,7 +480,7 @@ export default function TimeSlotPicker({
                                   ? picker.titlePast
                                   : undefined
                             }
-                            className="relative min-h-11 rounded-[10px] px-1 py-2.5 text-xs sm:text-[13px]"
+                            className="relative min-h-11 rounded-[10px] px-1 py-2.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current sm:text-[13px]"
                             style={{
                               border: isSlotSelected
                                 ? `2px solid ${brand}`

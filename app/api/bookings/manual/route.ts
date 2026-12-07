@@ -35,6 +35,7 @@ export async function POST(req: NextRequest) {
     const date = formData.get("date") as string;
     const time = formData.get("time") as string;
     const status = formData.get("status") as string;
+    const ignoreBuffer = formData.get("skip_buffer") === "1";
 
     if (status !== "confirmed" && status !== "pending") {
       return NextResponse.json({ error: "Invalid booking status" }, { status: 400 });
@@ -111,10 +112,14 @@ export async function POST(req: NextRequest) {
     // Single source of truth for the overlap rule (see lib/conflict-check.ts).
     // Stays in lock-step with /api/bookings, /api/bookings/update, and
     // lib/availability — change the rule there, not here.
+    // skip_buffer lets the owner use the prep gap. The appointment itself
+    // still cannot overlap another appointment.
     const conflictId = await findConflictingBooking(pool, {
       staffId: staff_id,
       startUtc: booked_at.toISOString(),
       endUtc: booking_end_utc.toISOString(),
+      bufferAfterMins: Number(service.buffer_after_mins) || 0,
+      ignoreBuffer,
     });
     if (conflictId) {
       return NextResponse.json(

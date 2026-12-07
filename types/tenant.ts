@@ -25,6 +25,8 @@ export interface Tenant {
    * NOT NULL at the DB layer; modelled here as required.
    */
   iana_timezone: string;
+  /** Minutes between offered start times. NULL means step by service duration. */
+  slot_interval_mins?: number | null;
   phone?: string | null;
   hero_image_url: string | null;
   about_image_url: string | null;

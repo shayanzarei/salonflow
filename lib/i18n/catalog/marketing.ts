@@ -170,7 +170,7 @@ const faqSectionsEn: MarketingFaqSection[] = [
       },
       {
         q: "How do you handle data and privacy (AVG/GDPR)?",
-        a: "We take AVG compliance seriously. Personal data is hosted on secure EU servers (Frankfurt). We also provide a formal Data Processing Agreement (DPA/Verwerkersovereenkomst) in our terms.",
+        a: "We follow the AVG (GDPR). You can request a copy of your data or ask us to delete it via the contact page.",
       },
       {
         q: "What kind of support do you offer?",
@@ -253,8 +253,8 @@ const faqSectionsNl: MarketingFaqSection[] = [
         a: "SoloHub wordt in Nederland gebouwd voor de Nederlandse dienstverleningsmarkt. We zijn een pre-launch product in private bèta met de eerste salons; de juridische entiteit wordt opgericht voordat we betaalde abonnementen openstellen.",
       },
       {
-        q: "Hoe gaan jullie om met data en privacy (AVG)?",
-        a: "AVG nemen we serieus. Persoonsgegevens staan op beveiligde EU-servers (Frankfurt). In onze voorwaarden vind je een verwerkersovereenkomst.",
+        q: "Hoe gaan jullie om met data en privacy (AVG/GDPR)?",
+        a: "We volgen de AVG (GDPR). Je kunt een kopie van je gegevens opvragen of om verwijdering vragen via de contactpagina.",
       },
       {
         q: "Welke support bieden jullie?",

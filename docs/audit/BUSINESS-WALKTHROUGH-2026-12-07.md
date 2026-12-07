@@ -25,6 +25,9 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 ### BW-04: Claims the product or company cannot back up — FIXED (2026-12-07)
 - Verified: `/`, `/signup`, `/login`, `/pricing`, `/contact`, `/book-demo` pages show none of the old claims (Playwright body scan). Pricing comparison hides custom domain / SLA / account manager. Leftover admin entitlement labels kept in `config/packages.ts` for ops only.
 
+### BW-04b: Remaining claims — FIXED (2026-12-07)
+- Verified: `/faq` en and nl no longer mention EU servers or a DPA; `/privacy` §1.3 (en and nl) says we follow the AVG/GDPR and links to the contact page. `/pricing` comparison has no Custom domain, SLA, or account-manager rows. `/book-demo` offers only General Overview and Reminders & reviews. Trial warning email lists the booking site, 48h/24h/2h reminders, review requests, and the staff portal (that template is still English-only; full email translation is BW-09). Legacy `billing_invoicing` renders as "General demo".
+
 ### BW-05: Dead links — FIXED (2026-12-07)
 - Verified: `/terms` 200 (draft placeholders); footer blog link removed; signup terms → `/terms`; dashboard Help → `/contact` 200. Other crawl note: footer social icons still `href="#"`.
 

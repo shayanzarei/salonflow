@@ -336,6 +336,7 @@ export const PACKAGE_ENTITLEMENTS: readonly EntitlementDefinition[] = [
     defaultValues: { solo: true, hub: true, agency: true },
   },
   {
+    // not offered — hidden from public pricing (BW-04)
     key: "custom_domain",
     type: "boolean",
     label: "Custom domain",
@@ -386,6 +387,7 @@ export const PACKAGE_ENTITLEMENTS: readonly EntitlementDefinition[] = [
     cardLabel: "Priority Email Support",
   },
   {
+    // not offered — hidden from public pricing (BW-04)
     key: "dedicated_account_manager",
     type: "boolean",
     label: "Dedicated account manager",
@@ -402,6 +404,7 @@ export const PACKAGE_ENTITLEMENTS: readonly EntitlementDefinition[] = [
     defaultValues: { solo: true, hub: true, agency: true },
   },
   {
+    // not offered — hidden from public pricing (BW-04)
     key: "sla_guarantee",
     type: "boolean",
     label: "SLA guarantee",

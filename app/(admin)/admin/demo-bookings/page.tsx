@@ -68,7 +68,9 @@ export default async function AdminDemoBookingsPage() {
                     </TD>
                     <TD>
                       <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-700">
-                        {String(booking.focus_area).replaceAll("_", " ")}
+                        {booking.focus_area === "billing_invoicing"
+                          ? "General demo"
+                          : String(booking.focus_area).replaceAll("_", " ")}
                       </span>
                     </TD>
                     <TD className="text-gray-600">

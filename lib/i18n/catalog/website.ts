@@ -60,14 +60,14 @@ export const websiteEn: WebsiteSection = {
   closeMenu: "Close menu",
   heroTitle: "The all-in-one platform to run your business and grow your brand.",
   heroBody:
-    "Stop juggling 10 different apps. SoloHub gives you a professional website, smart booking, and automated invoicing in one unified, beautiful workspace.",
+    "Stop juggling 10 different apps. SoloHub gives you a professional website, smart booking, automatic reminders, and a staff portal in one unified workspace.",
   heroStartFree: "Start Free",
   heroSeeHow: "See How It Works",
   heroSupport: "Direct 1-on-1 support from the founder.",
   heroBuiltInNl: "Built with care in the Netherlands.",
   heroBadgeTitle: "New booking",
   heroBadgeMeta: "Just now · Lisa K.",
-  painTitle: "Running a solo business shouldn’t feel like a 24/7 admin job.",
+  painTitle: "Running a solo business shouldn’t feel like a full-time admin job.",
   painBody:
     "You started your business for freedom, not to become a full-time secretary.",
   pain1Title: 'The "Link in Bio" Limit',
@@ -84,10 +84,10 @@ export const websiteEn: WebsiteSection = {
     "SoloHub replaces your scattered messages with a single, elegant workflow built for independent specialists.",
   feat1Title: "Launch Your Website",
   feat1Body:
-    'Turn your "Link in Bio" into a stunning .nl website that showcases your brand and services in minutes.',
+    'Turn your "Link in Bio" into your own website at yourname.solohub.nl that showcases your brand and services in minutes.',
   feat2Title: "Automate Your Calendar",
   feat2Body:
-    "Give your clients a 24/7 self-service booking experience. You stay busy; your calendar stays organized.",
+    "Give your clients an online self-service booking experience. You stay busy; your calendar stays organized.",
   feat3Title: "Manage Your Business",
   feat3Body:
     "Track your services, client notes, and upcoming schedule from one unified, beautiful dashboard.",
@@ -127,14 +127,14 @@ export const websiteNl: WebsiteSection = {
   closeMenu: "Menu sluiten",
   heroTitle: "Het alles-in-een platform om je bedrijf te runnen en je merk te laten groeien.",
   heroBody:
-    "Stop met jongleren tussen 10 apps. SoloHub geeft je een professionele website, slimme boekingen en automatische facturatie in een mooie, complete werkruimte.",
+    "Stop met jongleren tussen 10 apps. SoloHub geeft je een professionele website, slimme boekingen, automatische herinneringen en een medewerkersportaal in één werkruimte.",
   heroStartFree: "Start gratis",
   heroSeeHow: "Bekijk hoe het werkt",
   heroSupport: "Directe 1-op-1 support van de oprichter.",
   heroBuiltInNl: "Met zorg gebouwd in Nederland.",
   heroBadgeTitle: "Nieuwe boeking",
   heroBadgeMeta: "Zojuist · Lisa K.",
-  painTitle: "Een solo-onderneming runnen hoeft niet als een 24/7 adminbaan te voelen.",
+  painTitle: "Een solo-onderneming runnen hoeft niet als een fulltime adminbaan te voelen.",
   painBody:
     "Je begon voor vrijheid, niet om fulltime secretaresse te worden.",
   pain1Title: 'De "link in bio"-grens',
@@ -151,10 +151,10 @@ export const websiteNl: WebsiteSection = {
     "SoloHub vervangt losse berichten door één elegante workflow voor zelfstandige specialisten.",
   feat1Title: "Lanceer je website",
   feat1Body:
-    'Verander je "link in bio" in een prachtige .nl website die je merk en diensten toont in minuten.',
+    'Verander je "link in bio" in je eigen website op jouwnaam.solohub.nl die je merk en diensten toont in minuten.',
   feat2Title: "Automatiseer je agenda",
   feat2Body:
-    "Geef klanten een 24/7 self-service boekingservaring. Jij blijft gefocust, je agenda blijft georganiseerd.",
+    "Geef klanten een online self-service boekingservaring. Jij blijft gefocust, je agenda blijft georganiseerd.",
   feat3Title: "Beheer je bedrijf",
   feat3Body:
     "Beheer diensten, klantnotities en planning vanuit één overzichtelijk dashboard.",

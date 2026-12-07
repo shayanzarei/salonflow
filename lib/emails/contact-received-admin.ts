@@ -91,7 +91,7 @@ export function contactReceivedAdminEmail({
         <!-- Alert banner -->
         <tr>
           <td style="background:#7C3AED;padding:10px 32px;">
-            <p style="margin:0;font-size:13px;font-weight:700;color:#0F172A;font-family:Inter,Arial,Helvetica,sans-serif;">&#128338;&nbsp; New contact form submission — reply within 4 hours</p>
+            <p style="margin:0;font-size:13px;font-weight:700;color:#0F172A;font-family:Inter,Arial,Helvetica,sans-serif;">&#128338;&nbsp; New contact form submission — reply within 1 working day</p>
           </td>
         </tr>
 

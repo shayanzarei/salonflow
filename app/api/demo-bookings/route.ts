@@ -130,7 +130,7 @@ export async function POST(req: NextRequest) {
       )
       VALUES (
         $1,
-        CASE WHEN $1 = 'billing_invoicing' THEN 15 ELSE 30 END,
+        CASE WHEN $1 = 'reminders_reviews' THEN 15 ELSE 30 END,
         (($2::date + $3::time) AT TIME ZONE '${DEMO_TIMEZONE}'),
         $4, $5, $6, $7, $8, $9, 'scheduled'
       )

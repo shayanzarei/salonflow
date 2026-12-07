@@ -22,19 +22,8 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 ### BW-03: Billing page shows contradictory states at once — FIXED (2026-12-07)
 - Verified: `resolveAccessState` drives one billing banner; approved beta shows only beta (no trial/expired); unapproved trial shows days left; plan cards disabled with “Paid plans open after the beta”; approved beta dashboard has no trial banner. Screenshots `tmp/bill01-artifacts/bw03-*.png`.
 
-### BW-04: Claims the product or company cannot back up
-| Claim | Where |
-|---|---|
-| "SOC 2 TYPE II", "GDPR COMPLIANT" badges | `/signup` |
-| "2FA-ready" / "2FA-GEREED" (no 2FA in code), "256-bit SSL" badge | `/login` |
-| "Our support team helps you 24/7" | `/login` |
-| "Average response time: under 4 hours" | `/contact` |
-| "Automated invoicing / get paid faster" (no invoicing feature) | homepage hero, `/verify-email` "What's waiting for you" |
-| "Billing & Invoicing" demo focus option | `/book-demo` |
-| "stunning .nl website" (businesses get `name.solohub.nl`) | homepage |
-| "Custom domain", "SLA guarantee", "Dedicated account manager" rows | `/pricing` comparison table |
-
-Fix: remove or rewrite in en and nl (`lib/i18n/catalog/*`). Replace invoicing with features that exist: reminders (48h/24h/2h), review requests, staff portal.
+### BW-04: Claims the product or company cannot back up — FIXED (2026-12-07)
+- Verified: `/`, `/signup`, `/login`, `/pricing`, `/contact`, `/book-demo` pages show none of the old claims (Playwright body scan). Pricing comparison hides custom domain / SLA / account manager. Leftover admin entitlement labels kept in `config/packages.ts` for ops only.
 
 ### BW-05: Dead links
 - `/terms` returns 404, but it is linked from the footer and the signup terms checkbox.

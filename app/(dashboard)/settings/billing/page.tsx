@@ -81,11 +81,11 @@ const PLAN_META: Record<
     features: [
       "Up to 15 Staff Members",
       "Unlimited Bookings",
-      "Custom Domain Support",
+      "Review request emails",
       "Website Builder (6 templates)",
       "Automated Email Reminders",
       "Full Staff Portals",
-      "Advanced Customer Data",
+      "Customer notes & history",
       "Priority Email Support",
     ],
   },

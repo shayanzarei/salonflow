@@ -56,7 +56,7 @@ export default function MainSiteBookDemoPage() {
   );
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [focusArea, setFocusArea] = useState<
-    "general_overview" | "billing_invoicing"
+    "general_overview" | "reminders_reviews"
   >("general_overview");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -372,7 +372,7 @@ export default function MainSiteBookDemoPage() {
                     </label>
                     <label
                       className={`flex cursor-pointer items-center rounded-xl border p-4 ${
-                        focusArea === "billing_invoicing"
+                        focusArea === "reminders_reviews"
                           ? "border-brand-600 bg-brand-50"
                           : "border-slate-200"
                       }`}
@@ -380,25 +380,25 @@ export default function MainSiteBookDemoPage() {
                       <input
                         type="radio"
                         name="focusArea"
-                        value="billing_invoicing"
-                        checked={focusArea === "billing_invoicing"}
-                        onChange={() => setFocusArea("billing_invoicing")}
+                        value="reminders_reviews"
+                        checked={focusArea === "reminders_reviews"}
+                        onChange={() => setFocusArea("reminders_reviews")}
                         className="sr-only"
                       />
                       <span
                         className={`relative mr-3 h-5 w-5 shrink-0 rounded-full border-2 ${
-                          focusArea === "billing_invoicing"
+                          focusArea === "reminders_reviews"
                             ? "border-brand-600"
                             : "border-slate-300"
                         }`}
                       >
-                        {focusArea === "billing_invoicing" ? (
+                        {focusArea === "reminders_reviews" ? (
                           <span className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-600" />
                         ) : null}
                       </span>
                       <span>
                         <span className="block font-semibold text-slate-900">
-                          Billing &amp; Invoicing
+                          Reminders &amp; reviews
                         </span>
                         <span className="mt-0.5 block text-sm text-slate-500">
                           15 min focused demo
@@ -582,7 +582,7 @@ export default function MainSiteBookDemoPage() {
                       onChange={(e) => setGoals(e.target.value)}
                       rows={3}
                       label="What are your main goals for SoloHub?"
-                      placeholder="e.g., I want to automate my invoicing and client onboarding..."
+                      placeholder="e.g., I want automatic reminders and an easier booking flow..."
                     />
                   </div>
                 </div>

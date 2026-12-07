@@ -55,8 +55,8 @@ export function demoBookingReminderEmail({
   reminderType: "24h" | "10m";
 }) {
   const focusLabel =
-    focusArea === "billing_invoicing"
-      ? "Billing & Invoicing Demo"
+    focusArea === "reminders_reviews" || focusArea === "billing_invoicing"
+      ? "Reminders & reviews demo"
       : "General Overview Demo";
 
   const safeName = escapeHtml(firstName);

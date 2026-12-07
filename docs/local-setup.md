@@ -13,8 +13,11 @@ createdb salonflow   # or any empty DB name you put in DATABASE_URL
 npm run db:migrate
 ```
 
-`db:migrate` applies every `db/migrations/public/*.sql` file in lexical order and
-records each file in `schema_migrations`. Re-runs skip already-applied files.
+`db:migrate` loads `DATABASE_URL` from `.env.local`, applies every
+`db/migrations/public/*.sql` file in lexical order, and records each file in
+`schema_migrations`. Re-runs skip already-applied files. CI / production
+automation calls `node scripts/migrate.mjs` with `DATABASE_URL` in the
+environment (no `.env.local`).
 
 ### Existing / production databases (hand-applied schema)
 
@@ -78,7 +81,21 @@ Resend or Twilio.
 Set `EMAIL_MODE=send` only when you intentionally want live providers (requires
 `RESEND_API_KEY` / Twilio vars).
 
-## 4. Run the app
+## 4. Production migrations (GitHub Actions)
+
+On every push to `main` (and via **Actions → Migrate → Run workflow**),
+`.github/workflows/migrate.yml` runs `node scripts/migrate.mjs` against the
+repo secret `DATABASE_URL`.
+
+1. GitHub → repo → **Settings → Secrets and variables → Actions**
+2. Add secret `DATABASE_URL`
+3. Prefer a **Session / direct** Postgres URL (port `5432`) for this secret —
+   Transaction pooler (`6543`) is fine for the Vercel app, but DDL is more
+   reliable on a session connection.
+4. Do **not** automate `db:migrate:mark-applied` — that is a one-time human
+   baseline for hand-bootstrapped databases.
+
+## 5. Run the app
 
 ```bash
 npm run dev

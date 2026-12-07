@@ -3,8 +3,11 @@
  * Apply SQL migrations in db/migrations/public/ in lexical order.
  *
  * Usage:
- *   DATABASE_URL=postgresql://… npm run db:migrate
- *   DATABASE_URL=postgresql://… npm run db:migrate:mark-applied
+ *   npm run db:migrate
+ *     (loads DATABASE_URL from .env.local via --env-file)
+ *   npm run db:migrate:mark-applied
+ *   DATABASE_URL=postgresql://… node scripts/migrate.mjs
+ *     (CI / override without .env.local — used by GitHub Actions)
  *
  * Tracks applied files in public.schema_migrations (name, applied_at).
  * Skips already-applied files. Exits non-zero on failure.

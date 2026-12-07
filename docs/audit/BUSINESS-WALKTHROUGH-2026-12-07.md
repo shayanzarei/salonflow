@@ -19,6 +19,9 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 ### BW-02: During private beta, a trial ending locks a business out with no way to pay — FIXED (2026-12-07)
 - Verified: approved + `trial_ends_at` past → public 200 + owner `/dashboard`; unapproved expired → `/settings/billing?expired=1`; admin list shows "Beta access"; entitlement helper tests cover beta on/off.
 
+### BW-02b: One beta switch — FIXED (2026-12-07)
+- Verified: with `BETA_MODE=false`, `/pricing` shows Get Started and checkout opens Stripe test Checkout (200). Owner billing shows Choose a plan, an enabled plan, and Subscribe, with no "Paid plans open after the beta". Restored `BETA_MODE=true`; pricing cards are "Join the beta" again. `NEXT_PUBLIC_BETA_MODE` is no longer read.
+
 ### BW-03: Billing page shows contradictory states at once — FIXED (2026-12-07)
 - Verified: `resolveAccessState` drives one billing banner; approved beta shows only beta (no trial/expired); unapproved trial shows days left; plan cards disabled with “Paid plans open after the beta”; approved beta dashboard has no trial banner. Screenshots `tmp/bill01-artifacts/bw03-*.png`.
 

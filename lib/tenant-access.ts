@@ -21,8 +21,8 @@ export type PublicWebsiteTenant = BillingEntitlementTenant & {
 };
 
 /**
- * Beta is on unless BETA_MODE is explicitly "false"
- * (same convention as /api/stripe/checkout).
+ * Beta is on unless BETA_MODE is explicitly "false".
+ * Server-only. Client UIs receive the boolean as a prop (BW-02b).
  */
 export function isBetaModeEnabled(
   env: NodeJS.ProcessEnv = process.env

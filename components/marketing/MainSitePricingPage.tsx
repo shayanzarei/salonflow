@@ -28,6 +28,7 @@ type ComparisonSection = {
 type MainSitePricingPageProps = {
   packages: ResolvedPackage[];
   comparisonSections: ComparisonSection[];
+  betaMode: boolean;
 };
 
 function formatPrice(value: number) {
@@ -37,6 +38,7 @@ function formatPrice(value: number) {
 export default function MainSitePricingPage({
   packages,
   comparisonSections,
+  betaMode,
 }: MainSitePricingPageProps) {
   const { t } = useLocale();
   const m = t.marketing;
@@ -48,12 +50,8 @@ export default function MainSitePricingPage({
     () => pricingFaqs[0]?.q ?? null
   );
   const [checkoutPlan, setCheckoutPlan] = useState<string | null>(null);
-  // Beta mode: hide the Stripe Checkout button and route the pricing card CTA
-  // to the contact form instead. Server is also gated (see
-  // app/api/stripe/checkout/route.ts) — this is purely a UX layer.
-  // NEXT_PUBLIC_BETA_MODE === "false" opens paid plans; any other value (or
-  // unset) keeps the beta UI active. Default-on is intentional.
-  const isBetaMode = process.env.NEXT_PUBLIC_BETA_MODE !== "false";
+  // Passed from the server page via isBetaModeEnabled() (BW-02b).
+  const isBetaMode = betaMode;
 
   const checkoutResult = searchParams.get("checkout");
   const showCheckoutSuccess =

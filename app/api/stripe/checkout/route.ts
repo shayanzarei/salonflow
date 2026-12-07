@@ -2,6 +2,7 @@ import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import { rateLimit } from "@/lib/rate-limit";
 import { getStripeClient } from "@/lib/stripe";
 import { insertStripePaymentLog } from "@/lib/stripe-payment-logs";
+import { isBetaModeEnabled } from "@/lib/tenant-access";
 import { NextRequest, NextResponse } from "next/server";
 
 type PlanId = "solo" | "hub" | "agency";
@@ -26,7 +27,7 @@ const VALID_PLANS = new Set<PlanId>(["solo", "hub", "agency"]);
 const VALID_CYCLES = new Set<BillingCycle>(["monthly", "annual"]);
 
 export async function POST(request: NextRequest) {
-  if (process.env.BETA_MODE !== "false") {
+  if (isBetaModeEnabled()) {
     return NextResponse.json(
       {
         error:

@@ -30,6 +30,7 @@
 import type { MetadataRoute } from "next";
 import pool from "@/lib/db";
 import { isMainSiteHost } from "@/lib/main-site";
+import { isBetaModeEnabled } from "@/lib/tenant-access";
 import { headers } from "next/headers";
 
 // Pages on every tenant subdomain that are safe to advertise. Keep this in
@@ -89,8 +90,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   //   website_status = 'published'
   //   AND not suspended
   //   AND (paid sub OR valid trial OR beta access for published)
-  // BETA_MODE matches isBetaModeEnabled(): on unless explicitly "false".
-  const betaMode = process.env.BETA_MODE !== "false";
+  const betaMode = isBetaModeEnabled();
   const tenantsRes = await pool.query(
     `SELECT slug, COALESCE(created_at, NOW()) AS last_modified
        FROM tenants

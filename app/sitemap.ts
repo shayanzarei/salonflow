@@ -83,17 +83,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: path === "/" ? 1 : 0.6,
   }));
 
-  // Same predicate as canAccessPublicWebsite() in lib/tenant.ts:
+  // Same predicate as canAccessPublicWebsite() in lib/tenant-access.ts:
   //   website_status = 'published'
-  //   AND tenant_status = 'active' OR (tenant_status='trial' AND trial valid)
+  //   AND (active + paid stripe sub OR valid trial)
   // We do this in SQL so we don't materialise every tenant in node memory.
   const tenantsRes = await pool.query(
     `SELECT slug, COALESCE(created_at, NOW()) AS last_modified
        FROM tenants
        WHERE website_status = 'published'
+         AND tenant_status <> 'suspended'
          AND (
-              tenant_status = 'active'
-           OR (tenant_status = 'trial' AND trial_ends_at IS NOT NULL AND trial_ends_at > NOW())
+              (tenant_status = 'active'
+                 AND stripe_subscription_id IS NOT NULL
+                 AND btrim(stripe_subscription_id) <> '')
+           OR (tenant_status = 'trial'
+                 AND trial_ends_at IS NOT NULL
+                 AND trial_ends_at > NOW())
          )
        ORDER BY slug`
   );

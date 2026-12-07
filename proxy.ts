@@ -1,6 +1,7 @@
 import { getToken } from "next-auth/jwt";
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
+import { hasBillingEntitlement } from "@/lib/tenant-access";
 
 /**
  * Routes that are always accessible regardless of trial/subscription status.
@@ -70,35 +71,19 @@ export async function proxy(request: NextRequest) {
 
   if (!tenant) return NextResponse.next();
 
-  const { tenant_status, trial_ends_at, stripe_subscription_id } = tenant;
-
-  // Active subscription — always let through
-  if (tenant_status === "active" && stripe_subscription_id) {
+  if (hasBillingEntitlement(tenant)) {
     return NextResponse.next();
   }
 
-  // Trial — allow until trial_ends_at
-  if (tenant_status === "trial" && trial_ends_at) {
-    const trialEnd = new Date(trial_ends_at);
-    if (trialEnd > new Date()) {
-      return NextResponse.next();
-    }
-    // Trial expired — redirect to billing
-    const url = request.nextUrl.clone();
-    url.pathname = "/settings/billing";
-    url.searchParams.set("expired", "1");
-    return NextResponse.redirect(url);
-  }
-
-  // Suspended or unknown — redirect to billing
-  if (tenant_status === "suspended") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/settings/billing";
+  // No live trial / paid sub — send owner to billing.
+  const url = request.nextUrl.clone();
+  url.pathname = "/settings/billing";
+  if (tenant.tenant_status === "suspended") {
     url.searchParams.set("suspended", "1");
-    return NextResponse.redirect(url);
+  } else {
+    url.searchParams.set("expired", "1");
   }
-
-  return NextResponse.next();
+  return NextResponse.redirect(url);
 }
 
 export const config = {

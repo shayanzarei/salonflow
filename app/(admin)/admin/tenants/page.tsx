@@ -27,6 +27,18 @@ const PLAN_LABELS: Record<(typeof PLAN_OPTIONS)[number], string> = {
   agency: "Agency",
 };
 
+function formatWaitingFor(submittedAt: string | Date | null): string | null {
+  if (!submittedAt) return null;
+  const submitted = new Date(submittedAt).getTime();
+  if (Number.isNaN(submitted)) return null;
+  const mins = Math.max(0, Math.floor((Date.now() - submitted) / 60_000));
+  if (mins < 60) return `waiting ${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 48) return `waiting ${hours}h`;
+  const days = Math.floor(hours / 24);
+  return `waiting ${days}d`;
+}
+
 export default async function AdminTenantsPage({
   searchParams,
 }: {
@@ -64,7 +76,7 @@ export default async function AdminTenantsPage({
     where.push(`COALESCE(t.website_status, 'draft') = $${values.length}`);
   }
 
-  const orderBy =
+  const secondaryOrderBy =
     sort === "oldest"
       ? "t.created_at ASC"
       : sort === "name_asc"
@@ -72,6 +84,16 @@ export default async function AdminTenantsPage({
         : sort === "name_desc"
           ? "t.name DESC"
           : "t.created_at DESC";
+
+  // Pending review always floats to the top (oldest waiting first), then the
+  // chosen secondary sort for everyone else.
+  const orderBy = `
+    CASE WHEN COALESCE(t.website_status, 'draft') = 'pending_approval' THEN 0 ELSE 1 END ASC,
+    CASE
+      WHEN COALESCE(t.website_status, 'draft') = 'pending_approval'
+      THEN t.website_review_submitted_at
+    END ASC NULLS LAST,
+    ${secondaryOrderBy}`;
 
   const result = await pool.query(
     `SELECT
@@ -83,6 +105,7 @@ export default async function AdminTenantsPage({
        COALESCE(t.website_template, 'signuture') AS website_template,
        COALESCE(t.website_status, 'draft') AS website_status,
        t.created_at,
+       t.website_review_submitted_at,
        COALESCE(t.tenant_status, 'trial') AS tenant_status,
        COUNT(b.id)::int AS booking_count
      FROM tenants t
@@ -179,19 +202,27 @@ export default async function AdminTenantsPage({
                       </Badge>
                     </TD>
                     <TD>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 capitalize">
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            tenant.website_status === "published"
-                              ? "bg-emerald-500"
-                              : tenant.website_status === "pending_approval"
-                                ? "bg-amber-500"
-                                : "bg-gray-400"
-                          }`}
-                        />
-                        {tenant.website_status === "pending_approval"
-                          ? "Pending approval"
-                          : tenant.website_status}
+                      <span className="inline-flex flex-col gap-0.5 text-xs font-medium text-gray-700">
+                        <span className="inline-flex items-center gap-1.5 capitalize">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              tenant.website_status === "published"
+                                ? "bg-emerald-500"
+                                : tenant.website_status === "pending_approval"
+                                  ? "bg-amber-500"
+                                  : "bg-gray-400"
+                            }`}
+                          />
+                          {tenant.website_status === "pending_approval"
+                            ? "Pending approval"
+                            : tenant.website_status}
+                        </span>
+                        {tenant.website_status === "pending_approval" ? (
+                          <span className="pl-3 text-[11px] font-normal text-amber-700">
+                            {formatWaitingFor(tenant.website_review_submitted_at) ??
+                              "waiting"}
+                          </span>
+                        ) : null}
                       </span>
                     </TD>
                     <TD className="text-gray-600">

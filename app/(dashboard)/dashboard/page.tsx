@@ -119,6 +119,10 @@ export default async function DashboardPage() {
   );
   const workingHoursConfigured = salonWorkingDaysCount > 0;
   const publishSubmitted = websiteStatus === "pending_approval";
+  const reviewNote =
+    websiteStatus === "draft" && tenant.website_review_note?.trim()
+      ? tenant.website_review_note.trim()
+      : null;
   const setupComplete =
     profileComplete &&
     categoriesCount > 0 &&
@@ -229,6 +233,12 @@ export default async function DashboardPage() {
               <p className="mt-1 text-body-sm text-ink-500">
                 Complete these steps to activate your booking page.
               </p>
+              {reviewNote ? (
+                <div className="mt-3 rounded-md border border-warning-200 bg-warning-50 px-3 py-2.5 text-body-sm text-warning-800">
+                  <p className="font-semibold">Review feedback</p>
+                  <p className="mt-1 whitespace-pre-wrap">{reviewNote}</p>
+                </div>
+              ) : null}
             </div>
             <div className="divide-y divide-ink-100">
               {setupSteps.map((step, index) => (

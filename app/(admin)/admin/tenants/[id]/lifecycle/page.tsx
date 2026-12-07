@@ -5,10 +5,9 @@ import pool from "@/lib/db";
 import { notFound } from "next/navigation";
 
 /**
- * Lifecycle editor — controls trial/active/suspended status, trial dates,
- * and website-status approval workflow. These three concerns share a page
- * because they're entangled: publishing the website usually means promoting
- * to active.
+ * Lifecycle editor — billing status/trial dates (admin override) and the
+ * separate website approval workflow. BILL-01: publishing a website must not
+ * change tenant_status; Stripe webhook + provisioning own active/suspended.
  */
 export default async function TenantLifecyclePage({
   params,
@@ -110,11 +109,12 @@ export default async function TenantLifecyclePage({
             Website approval & visibility
           </h2>
           <p className="mt-0.5 text-caption text-ink-400">
-            Controls whether the public site is reachable. Publishing also
-            promotes a trial tenant to active.
+            Controls whether the public site is reachable. Billing status
+            (`tenant_status`) stays unchanged — a trial tenant stays on trial
+            after approval.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-6">
+        <div className="space-y-3 p-4 sm:p-6">
           <form action="/api/admin/tenants/website-status" method="POST">
             <input type="hidden" name="tenant_id" value={id} />
             <input type="hidden" name="website_status" value="published" />
@@ -130,9 +130,32 @@ export default async function TenantLifecyclePage({
                 : "Approve & publish"}
             </Button>
           </form>
-          <form action="/api/admin/tenants/website-status" method="POST">
+          <form
+            action="/api/admin/tenants/website-status"
+            method="POST"
+            className="space-y-3 rounded-lg border border-ink-100 p-3"
+          >
             <input type="hidden" name="tenant_id" value={id} />
             <input type="hidden" name="website_status" value="draft" />
+            <label
+              htmlFor="website-review-note"
+              className="mb-1 block text-label font-medium text-ink-700"
+            >
+              Rejection note (required to move to draft)
+            </label>
+            <textarea
+              id="website-review-note"
+              name="website_review_note"
+              rows={3}
+              required={tenant.website_status !== "draft"}
+              placeholder="Tell the owner what to fix before resubmitting…"
+              className="min-h-20 w-full rounded-sm border border-ink-200 px-3 py-2 text-body-sm focus:border-brand-600 focus:outline-none"
+              defaultValue={
+                tenant.website_status === "draft"
+                  ? (tenant.website_review_note ?? "")
+                  : ""
+              }
+            />
             <Button
               type="submit"
               variant="secondary"

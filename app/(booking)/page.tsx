@@ -231,11 +231,9 @@ export default async function BookingHomePage({
   if (!tenant) notFound();
 
   // Visibility gate: tenant resolved, but is the public site supposed to be
-  // reachable right now? Three states block:
-  //   - website_status !== "published" (still in draft, never approved)
-  //   - tenant_status === "trial" with an expired trial_ends_at
-  //   - tenant_status === "suspended"
-  // Active subs and live trials pass through. We 404 (rather than redirect
+  // reachable right now? canAccessPublicWebsite requires published AND a live
+  // billing entitlement (valid trial XOR paid Stripe subscription). We 404
+  // (rather than redirect
   // to a "site coming soon" page) so search engines that crawl during a
   // suspension don't index a placeholder.
   if (!canAccessPublicWebsite(tenant)) {

@@ -79,7 +79,7 @@ Legend: ✅ exercised · ⚠️ partial · ❌ broken/blocked · 🚫 not run (s
 | `/book/time` | ✅ | 200 with service+staff |
 | Availability API | ✅ | 8 slots for 2026-12-02; zoned `isoTime` + `wallClockTime` |
 | `/book/confirm` | ✅ | Form fields: `tenant_id`, `service_id`, `staff_id`, `booked_at`, client fields; **no privacy link** |
-| Submit booking + confirmation email | 🚫 | Avoided Resend; see UX-01 for success-page bug in code |
+| Submit booking + confirmation email | ✅ | 2026-12-04: `POST /api/bookings` → `{id}`; success `?booking=`; `EMAIL_MODE=log` outbox `Booking confirmed — Haircut at Demo Salon` (`tmp/outbox/…e2e-tester…`) |
 | Double-book UI | ⚠️ | Constraint proven in SQL + unit tests; concurrent UI not exercised |
 
 ### Owner / Staff / Super-admin (authenticated)
@@ -184,15 +184,19 @@ Effort: **S** ≤ ~½ day · **M** ~1–3 days · **L** multi-day.
 - **Effort:** S
 
 #### UX-01 — Successful public booking drops booking id
+
+**FIXED (2026-12-04, verified):** `Accept: application/json` → `{ id }`; form navigates to `/book/success?booking=`. Success SELECT scoped `tenant_id` + no client PII. E2E: booking `5d746cd3-…` returned id; success 200 without `E2E Tester` / email in HTML; foreign UUID shows no calendar dates.
 - **Area:** Customer booking  
-- **Evidence:** `components/booking/BookingConfirmForm.tsx:90-102` — on opaque redirect, navigates to `/book/success` **without** `?booking=`. `GO_LIVE_TEST_PLAN.md` P0-1 expects `?booking=<uuid>`.  
-- **Impact:** Customer lands on generic success; no appointment details / calendar deep link; support burden on day one.  
-- **Fix:** Return JSON `{ id }` from `POST /api/bookings` for `fetch` clients (or expose Location); client navigates to `/book/success?booking=…`.  
+- **Evidence (pre-fix):** opaque redirect dropped `?booking=`.  
+- **Impact:** Generic success; no appointment details.  
+- **Fix:** JSON `{ id }` + tenant-scoped success page.  
 - **Effort:** S
 
 #### DATA-01 — Migrations cannot rebuild production schema
 
 **FIXED (2026-12-02, verified):** `022_baseline_missing_schema.sql` adds missing tables/columns; `npm run db:migrate` records `schema_migrations`. Proof: empty DB `salonflow_migrate_proof` applied 22 files (`applied=22 skipped=0`); then `npm test` + `npm run build` green. See `docs/local-setup.md`.
+
+**Follow-up (2026-12-04):** Hand-applied DBs with empty `schema_migrations` fail on `001` — use `npm run db:migrate:mark-applied` then migrate. Proven by `npm run db:migrate:test-baseline` (plain migrate fails → mark 22 → migrate `applied=0 skipped=22`).
 - **Area:** Ops / Production readiness  
 - **Evidence (pre-fix):** tables/columns in live DB absent from 001–020.  
 - **Impact:** Empty DB cannot boot the app.  
@@ -229,38 +233,48 @@ Effort: **S** ≤ ~½ day · **M** ~1–3 days · **L** multi-day.
 - **Effort:** S
 
 #### SEC-10 — Stored XSS via JSON-LD
+
+**FIXED (2026-12-04, verified):** `serializeJsonLd` escapes `<` → `\u003c`; admin/owner URL fields reject non-http(s). Unit: `tests/unit/lib/json-ld-serialize.test.ts`.
 - **Area:** Security  
-- **Evidence:** `app/(booking)/page.tsx` `dangerouslySetInnerHTML` + `JSON.stringify(jsonLd)` without escaping `<` (`lib/seo/json-ld.ts`). Combined with unauth admin content writes (SEC-01).  
-- **Impact:** Script execution on every visitor of a salon’s public site.  
-- **Fix:** Replace `<` with `\u003c` in serialized JSON; sanitize admin URL fields.  
+- **Evidence (pre-fix):** unescaped `JSON.stringify` into `dangerouslySetInnerHTML`.  
+- **Impact:** Stored XSS on public site.  
+- **Fix:** `\u003c` serialize + URL validation.  
 - **Effort:** S
 
 #### CON-01 — Create path does not re-validate working hours / slot grid
+
+**FIXED (2026-12-04, verified):** Public `POST /api/bookings` calls `isOfferedAvailableSlot` (computeSlots membership). E2E: `2026-12-08T02:00:00.000Z` → **400** “not available”. **Manual owner bookings intentionally skip hours/grid** (dashboard walk-ins / overtime; EditBookingForm preserves out-of-hours times) but now enforce `service_staff`. Tests in `availability.test.ts`.
 - **Area:** Conflict / Availability  
-- **Evidence:** Overlap predicates **match** across `lib/conflict-check.ts`, `lib/availability.ts`, and migration `017` (unit tests + SQL). But `POST /api/bookings` only checks conflicts + bookable service — **not** that the instant is inside salon/staff hours or on the slot grid (`app/api/bookings/route.ts`).  
-- **Impact:** Crafted/stale client can book 03:00 Tuesday-closed; salon opens to chaos.  
-- **Fix:** Server-side `computeSlots` membership check (or shared validator) before INSERT.  
+- **Evidence (pre-fix):** create only conflict-checked.  
+- **Impact:** Crafted client books closed hours.  
+- **Fix:** `isOfferedAvailableSlot` on public create; manual hours override kept.  
 - **Effort:** M
 
 #### CON-02 — Arbitrary `status` bypasses exclusion constraint
+
+**FIXED (2026-12-04, verified):** Whitelist already present; `update-status` now `findConflictingBooking` on reactivate to confirmed/pending and maps `isExclusionViolation` → **409**. Contract test in `conflict-check.test.ts`.
 - **Area:** Conflict  
-- **Evidence:** Constraint `WHERE status IN ('confirmed','pending')`. `manual`/`update`/`update-status` accept arbitrary status strings; `update-status` has no `isExclusionViolation` → 409 mapping. No DB CHECK on status.  
-- **Impact:** Re-open cancelled booking over another → 500 or silent overlap if status outside protected set.  
-- **Fix:** Whitelist statuses; conflict-check when moving to active; map 23P01→409.  
+- **Evidence (pre-fix):** reactivation without conflict/409 mapping.  
+- **Impact:** Re-open over another booking → 500/overlap.  
+- **Fix:** Conflict-check + 409 on reactivation.  
 - **Effort:** S
 
 #### TZ-01 — Reminder job filters on legacy `booked_at`
+
+**FIXED (2026-12-04, verified):** Reminders filter `booking_start_utc`; reviews `booking_end_utc`; flags only when `sendEmail` returns true. `tests/unit/jobs/reminder-job-tz.test.ts`.
 - **Area:** Timezone / Jobs  
-- **Evidence:** `jobs/reminder.job.ts:72` `WHERE b.booked_at BETWEEN …` (AGENTS.md forbids new reads of `booked_at`). Also marks sent flags even when `sendEmail` fails (`:124-128`). Reviews keyed off start, not end (`:202+` region).  
-- **Impact:** Missed/wrong-window reminders; silent email loss; review mid-appointment for long services.  
-- **Fix:** Filter on `booking_start_utc` / end for reviews; only set flags when `sendEmail` returns true.  
+- **Evidence (pre-fix):** `booked_at` window; flags on failed send; reviews off start.  
+- **Impact:** Missed reminders; mid-appointment reviews.  
+- **Fix:** UTC columns + success-gated flags.  
 - **Effort:** S
 
 #### TZ-02 — Browser-local “today” in TimeSlotPicker
+
+**FIXED (2026-12-04, verified):** Server passes `todayInZone(salonZone)`; grid via `monthGridYmd`. Tests cover June 2026 Amsterdam grid + Pacific/Amsterdam today helpers (`timezone.test.ts`).
 - **Area:** Timezone  
-- **Evidence:** `components/booking/TimeSlotPicker.tsx:29-53,94-111` uses `Date#getDate` / local calendar for the date string sent to availability.  
-- **Impact:** Cross-zone customers see wrong day / past slots vs salon clock → empty days or 409 on submit.  
-- **Fix:** Pass `todayInZone(salonZone)` from server; build grid from YMD strings.  
+- **Evidence (pre-fix):** browser `Date` for today/grid.  
+- **Impact:** Wrong day for cross-zone customers.  
+- **Fix:** Salon-zone YMD from server + helpers.  
 - **Effort:** M
 
 #### BILL-01 — Trial/subscription lockout incomplete; publish grants forever-active
@@ -322,7 +336,7 @@ Effort: **S** ≤ ~½ day · **M** ~1–3 days · **L** multi-day.
 | TZ-04 | Legacy reads | `customers/page.tsx`, `staff/page.tsx`, `service-detail.ts` still reference `booked_at` | Breaks when column dropped | Switch to `booking_start_utc` | S |
 | TZ-05 | Writes | `bookings/update/route.ts` still SETs `booked_at` | Violates AGENTS write rule | Rely on trigger only | S |
 | CON-03 | Availability mismatch | Availability ignores `service_staff` / bookable flags that create enforces | Empty UX: slots shown then 400 | Align filters | M |
-| UX-03 | 409 UX | Confirm form shows message but no “pick another time” deep link | Drop-off after race | Link back to `/book/time` + refresh | S |
+| UX-03 | 409 UX | **FIXED 2026-12-04:** confirm form on 409 → `/book/time?conflict=1&service=&staff=`; banner on time page. | — | — | S |
 | UX-04 | Login verify | `VerifyEmail` mapped to invalid credentials (`LoginPageClient`) | Unverified owners stuck | Dedicated message + resend | S |
 | UX-05 | Empty/loading | No `loading.tsx` / `global-error.tsx`; NaN pagination (`?page=abc`) | Blank navigations / 500 | Skeletons + clamp page | M |
 | MOB-01 | Booking mobile | Small day cells / 32px arrows / no sticky Continue (`TimeSlotPicker`) | Missed taps on iPhone | 44px targets, sticky CTA | S |
@@ -343,7 +357,7 @@ Effort: **S** ≤ ~½ day · **M** ~1–3 days · **L** multi-day.
 | DEAD-02 | Debug | `app/api/debug/availability/route.ts` open when `NODE_ENV≠production` | Staging leak of bookings | Delete | S |
 | DEAD-03 | Stub page | `app/(booking)/my-bookings/page.tsx` empty | SEO junk | Remove/noindex | S |
 | I18N-02 | Defaults | `DEFAULT_LOCALE=en`, no Accept-Language | NL visitors see EN first | Detect or default `nl` for `.nl` | S |
-| TZ-06 | GCal link | Success page zero-length event (`book/success`) | Broken “Add to Calendar” | Use end time | S |
+| TZ-06 | GCal link | **FIXED 2026-12-04:** uses `booking_end_utc`; E2E dates `20261208T080000Z/20261208T083000Z`. | — | — | S |
 | CON-04 | Comment drift | conflict-check still cites migration 022 | Misleads maintainers | Edit comment | S |
 | JOB-01 | Reminder windows | Booking created inside 24h window gets immediate “tomorrow” mail | Annoyance | Skip if created inside window | S |
 | LINT-01 | Lint debt | 795 eslint errors | CI signal useless if ignored | Fix gradually / tighten CI | L |

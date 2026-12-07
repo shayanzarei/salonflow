@@ -1,6 +1,14 @@
 "use client";
 
 import type { BookingSection } from "@/lib/i18n/catalog/booking";
+import {
+  addMonthsYmd,
+  compareYmd,
+  formatYmd,
+  monthGridYmd,
+  parseYmd,
+  wallClockToUtc,
+} from "@/lib/timezone";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -18,26 +26,34 @@ export default function TimeSlotPicker({
   brand,
   picker,
   localeTag,
+  salonZone,
+  salonTodayYmd,
+  conflictNotice,
 }: {
   service: string;
   staff: string;
   brand: string;
   picker: BookingSection["timePicker"];
   localeTag: string;
+  /** Salon IANA zone — all calendar math / labels use this, never the browser. */
+  salonZone: string;
+  /** YYYY-MM-DD for "today" in the salon zone (from the server). */
+  salonTodayYmd: string;
+  /** Optional banner when redirected here after a 409 conflict. */
+  conflictNotice?: string | null;
 }) {
   const router = useRouter();
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const todayParts = parseYmd(salonTodayYmd);
+  const initialMonth = formatYmd(todayParts.year, todayParts.month, 1);
 
-  const [currentMonth, setCurrentMonth] = useState(new Date(today));
-  const [selectedDate, setSelectedDate] = useState<Date>(today);
+  const [currentMonthYmd, setCurrentMonthYmd] = useState(initialMonth);
+  const [selectedDateYmd, setSelectedDateYmd] = useState(salonTodayYmd);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
 
   const [slots, setSlots] = useState<TimeSlot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [slotsError, setSlotsError] = useState(false);
 
-  // Fetch available slots whenever the date, service, or staff changes
   useEffect(() => {
     const controller = new AbortController();
 
@@ -47,19 +63,13 @@ export default function TimeSlotPicker({
       setSelectedTime(null);
       setSlots([]);
 
-      // Build YYYY-MM-DD from local date (matches what the user sees)
-      const y = selectedDate.getFullYear();
-      const m = String(selectedDate.getMonth() + 1).padStart(2, "0");
-      const d = String(selectedDate.getDate()).padStart(2, "0");
-      const dateStr = `${y}-${m}-${d}`;
-
       try {
         const res = await fetch(
-          `/api/availability?serviceId=${service}&staffId=${staff}&date=${dateStr}`,
+          `/api/availability?serviceId=${service}&staffId=${staff}&date=${selectedDateYmd}`,
           { signal: controller.signal, cache: "no-store" }
         );
         if (!res.ok) throw new Error("Request failed");
-        const data = await res.json() as {
+        const data = (await res.json()) as {
           slots: {
             isoTime: string;
             label: string;
@@ -86,36 +96,40 @@ export default function TimeSlotPicker({
 
     fetchSlots();
     return () => controller.abort();
-  }, [selectedDate, service, staff]);
+  }, [selectedDateYmd, service, staff]);
 
-  // Calendar helpers
-  const year = currentMonth.getFullYear();
-  const month = currentMonth.getMonth();
-  const firstDay = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const calendarDays: (Date | null)[] = [];
-  for (let i = 0; i < firstDay; i++) calendarDays.push(null);
-  for (let d = 1; d <= daysInMonth; d++)
-    calendarDays.push(new Date(year, month, d));
+  const calendarDays = monthGridYmd(currentMonthYmd, salonZone);
+  const { year, month } = parseYmd(currentMonthYmd);
 
   const morning = slots.filter((s) => s.period === "morning");
   const afternoon = slots.filter((s) => s.period === "afternoon");
   const evening = slots.filter((s) => s.period === "evening");
 
-  const isToday = (date: Date) =>
-    date.toDateString() === new Date().toDateString();
-  const isSelected = (date: Date) =>
-    date.toDateString() === selectedDate.toDateString();
-  const isPast = (date: Date) => date < today;
+  const monthLabel = new Intl.DateTimeFormat(localeTag, {
+    timeZone: salonZone,
+    month: "long",
+    year: "numeric",
+  }).format(wallClockToUtc(formatYmd(year, month, 15), "12:00", salonZone));
 
-  const selectedDateLabel = selectedDate.toLocaleDateString(localeTag, {
+  const selectedDateLabel = new Intl.DateTimeFormat(localeTag, {
+    timeZone: salonZone,
     weekday: "long",
     month: "short",
     day: "numeric",
-  });
+  }).format(wallClockToUtc(selectedDateYmd, "12:00", salonZone));
 
-  function selectDate(date: Date) {
-    setSelectedDate(date);
+  function isToday(ymd: string) {
+    return ymd === salonTodayYmd;
+  }
+  function isSelected(ymd: string) {
+    return ymd === selectedDateYmd;
+  }
+  function isPast(ymd: string) {
+    return compareYmd(ymd, salonTodayYmd) < 0;
+  }
+
+  function selectDate(ymd: string) {
+    setSelectedDateYmd(ymd);
     setSelectedTime(null);
   }
 
@@ -128,6 +142,15 @@ export default function TimeSlotPicker({
 
   return (
     <div className="min-w-0">
+      {conflictNotice ? (
+        <div
+          role="alert"
+          className="mb-5 rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700"
+        >
+          {conflictNotice}
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start lg:gap-6">
         {/* Calendar */}
         <div className="rounded-[20px] border border-ink-100 bg-white p-4 sm:p-6 md:p-7">
@@ -153,7 +176,9 @@ export default function TimeSlotPicker({
           >
             <button
               type="button"
-              onClick={() => setCurrentMonth(new Date(year, month - 1, 1))}
+              onClick={() =>
+                setCurrentMonthYmd(addMonthsYmd(currentMonthYmd, -1))
+              }
               style={{
                 width: 32,
                 height: 32,
@@ -170,14 +195,13 @@ export default function TimeSlotPicker({
               ‹
             </button>
             <span style={{ fontSize: 15, fontWeight: 600, color: "#111" }}>
-              {currentMonth.toLocaleDateString(localeTag, {
-                month: "long",
-                year: "numeric",
-              })}
+              {monthLabel}
             </span>
             <button
               type="button"
-              onClick={() => setCurrentMonth(new Date(year, month + 1, 1))}
+              onClick={() =>
+                setCurrentMonthYmd(addMonthsYmd(currentMonthYmd, 1))
+              }
               style={{
                 width: 32,
                 height: 32,
@@ -227,36 +251,36 @@ export default function TimeSlotPicker({
               gap: 4,
             }}
           >
-            {calendarDays.map((date, i) => (
+            {calendarDays.map((ymd, i) => (
               <div key={i} style={{ textAlign: "center" }}>
-                {date ? (
+                {ymd ? (
                   <button
                     type="button"
-                    onClick={() => !isPast(date) && selectDate(date)}
+                    onClick={() => !isPast(ymd) && selectDate(ymd)}
                     style={{
                       width: "100%",
                       aspectRatio: "1",
                       borderRadius: "50%",
                       border: "none",
-                      background: isSelected(date)
+                      background: isSelected(ymd)
                         ? brand
-                        : isToday(date)
+                        : isToday(ymd)
                           ? `${brand}15`
                           : "transparent",
-                      color: isSelected(date)
+                      color: isSelected(ymd)
                         ? "white"
-                        : isPast(date)
+                        : isPast(ymd)
                           ? "#ddd"
-                          : isToday(date)
+                          : isToday(ymd)
                             ? brand
                             : "#333",
                       fontSize: 13,
-                      fontWeight: isSelected(date) || isToday(date) ? 600 : 400,
-                      cursor: isPast(date) ? "not-allowed" : "pointer",
+                      fontWeight: isSelected(ymd) || isToday(ymd) ? 600 : 400,
+                      cursor: isPast(ymd) ? "not-allowed" : "pointer",
                       padding: "6px 0",
                     }}
                   >
-                    {date.getDate()}
+                    {parseYmd(ymd).day}
                   </button>
                 ) : (
                   <div />
@@ -269,9 +293,16 @@ export default function TimeSlotPicker({
           <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-ink-100 pt-4">
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <div
-                style={{ width: 12, height: 12, borderRadius: "50%", background: brand }}
+                style={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: "50%",
+                  background: brand,
+                }}
               />
-              <span style={{ fontSize: 12, color: "#888" }}>{picker.legendSelected}</span>
+              <span style={{ fontSize: 12, color: "#888" }}>
+                {picker.legendSelected}
+              </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <div
@@ -283,7 +314,9 @@ export default function TimeSlotPicker({
                   border: `1px solid ${brand}`,
                 }}
               />
-              <span style={{ fontSize: 12, color: "#888" }}>{picker.legendToday}</span>
+              <span style={{ fontSize: 12, color: "#888" }}>
+                {picker.legendToday}
+              </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <div
@@ -309,7 +342,9 @@ export default function TimeSlotPicker({
                   border: "1px solid #FDE68A",
                 }}
               />
-              <span style={{ fontSize: 12, color: "#888" }}>{picker.legendBooked}</span>
+              <span style={{ fontSize: 12, color: "#888" }}>
+                {picker.legendBooked}
+              </span>
             </div>
           </div>
         </div>
@@ -335,7 +370,6 @@ export default function TimeSlotPicker({
             </span>
           </div>
 
-          {/* Loading state */}
           {loadingSlots && (
             <div
               style={{
@@ -346,7 +380,6 @@ export default function TimeSlotPicker({
                 gap: 12,
               }}
             >
-              {/* Spinner */}
               <svg
                 width="28"
                 height="28"
@@ -375,7 +408,6 @@ export default function TimeSlotPicker({
             </div>
           )}
 
-          {/* Error state */}
           {!loadingSlots && slotsError && (
             <div
               style={{
@@ -389,7 +421,6 @@ export default function TimeSlotPicker({
             </div>
           )}
 
-          {/* Empty state — no slots at all for this day */}
           {!loadingSlots && !slotsError && slots.length === 0 && (
             <div
               style={{
@@ -403,7 +434,6 @@ export default function TimeSlotPicker({
             </div>
           )}
 
-          {/* Slot groups */}
           {!loadingSlots && !slotsError && slots.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
               {[
@@ -428,9 +458,11 @@ export default function TimeSlotPicker({
                     </p>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {group.slots.map((slot) => {
-                        const isSelected = selectedTime === slot.value;
-                        const isBooked = !slot.available && slot.reason === "booked";
-                        const isPastSlot = !slot.available && slot.reason === "past";
+                        const isSlotSelected = selectedTime === slot.value;
+                        const isBooked =
+                          !slot.available && slot.reason === "booked";
+                        const isPastSlot =
+                          !slot.available && slot.reason === "past";
                         const isDisabled = !slot.available;
 
                         return (
@@ -450,23 +482,23 @@ export default function TimeSlotPicker({
                             }
                             className="relative min-h-11 rounded-[10px] px-1 py-2.5 text-xs sm:text-[13px]"
                             style={{
-                              border: isSelected
+                              border: isSlotSelected
                                 ? `2px solid ${brand}`
                                 : isDisabled
                                   ? "1px solid #F3F4F6"
                                   : "1px solid #e5e7eb",
-                              background: isSelected
+                              background: isSlotSelected
                                 ? `${brand}10`
                                 : isDisabled
                                   ? "#FAFAFA"
                                   : "white",
-                              color: isSelected
+                              color: isSlotSelected
                                 ? brand
                                 : isDisabled
                                   ? "#C4C4C4"
                                   : "#333",
                               cursor: isDisabled ? "not-allowed" : "pointer",
-                              fontWeight: isSelected ? 600 : 400,
+                              fontWeight: isSlotSelected ? 600 : 400,
                               transition: "all 0.1s",
                               textDecoration: isDisabled
                                 ? "line-through"
@@ -474,7 +506,6 @@ export default function TimeSlotPicker({
                             }}
                           >
                             {slot.label}
-                            {/* "Booked" badge */}
                             {isBooked && (
                               <span
                                 style={{
@@ -503,7 +534,6 @@ export default function TimeSlotPicker({
         </div>
       </div>
 
-      {/* Continue button */}
       <div className="mt-8 px-1 text-center sm:mt-10">
         <button
           type="button"

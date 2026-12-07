@@ -62,6 +62,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid booking selection" }, { status: 400 });
     }
 
+    // service_staff assignment (same rule as public create). Owner may still
+    // place the booking outside published working hours — that override is
+    // intentional (dashboard walk-ins / overtime); public slot membership is
+    // not enforced on this owner path.
+    const assignResult = await pool.query(
+      `SELECT
+         NOT EXISTS (SELECT 1 FROM service_staff ss WHERE ss.service_id = $1)
+         OR EXISTS (
+           SELECT 1 FROM service_staff ss
+           WHERE ss.service_id = $1 AND ss.staff_id = $2::uuid
+         ) AS allowed`,
+      [service_id, staff_id]
+    );
+    if (assignResult.rows[0] && !assignResult.rows[0].allowed) {
+      return NextResponse.json(
+        { error: "Selected staff does not offer this service" },
+        { status: 400 }
+      );
+    }
+
     const tenantZone =
       tenant.iana_timezone && isValidIanaTimezone(tenant.iana_timezone)
         ? (tenant.iana_timezone as string)

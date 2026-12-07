@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { NextRequest, NextResponse } from 'next/server';
 import pool from '@/lib/db';
+import { isSafeHttpUrl } from "@/lib/url-safety";
 
 /**
  * Editorial content for the salon's public site — narrative copy and imagery.
@@ -19,8 +20,15 @@ export async function POST(req: NextRequest) {
     const tagline = formData.get('tagline') as string;
     const about = formData.get('about') as string;
     const hours = formData.get('hours') as string;
-    const hero_image_url = formData.get('hero_image_url') as string;
-    const about_image_url = formData.get('about_image_url') as string;
+    const hero_image_url = ((formData.get('hero_image_url') as string) ?? "").trim();
+    const about_image_url = ((formData.get('about_image_url') as string) ?? "").trim();
+
+    if (!isSafeHttpUrl(hero_image_url) || !isSafeHttpUrl(about_image_url)) {
+      return NextResponse.json(
+        { error: "Image URLs must be http(s)" },
+        { status: 400 }
+      );
+    }
 
     await pool.query(
       `UPDATE tenants SET

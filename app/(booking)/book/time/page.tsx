@@ -5,6 +5,11 @@ import { bcp47ForLocale } from "@/lib/i18n/locale-format";
 import { getServerTranslations } from "@/lib/i18n/server";
 import { bookableServiceSql } from "@/lib/services/bookable";
 import { getTenant } from "@/lib/tenant";
+import {
+  DEFAULT_FALLBACK_TIMEZONE,
+  isValidIanaTimezone,
+  todayInZone,
+} from "@/lib/timezone";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -16,14 +21,23 @@ export const metadata: Metadata = {
 export default async function ChooseTimePage({
   searchParams,
 }: {
-  searchParams: Promise<{ service?: string; staff?: string }>;
+  searchParams: Promise<{
+    service?: string;
+    staff?: string;
+    conflict?: string;
+  }>;
 }) {
   const { locale, t } = await getServerTranslations();
   const tenant = await getTenant();
   if (!tenant) notFound();
 
-  const { service, staff } = await searchParams;
+  const { service, staff, conflict } = await searchParams;
   const brand = tenant.primary_color ?? 'var(--color-brand-600)';
+  const salonZone =
+    tenant.iana_timezone && isValidIanaTimezone(tenant.iana_timezone)
+      ? tenant.iana_timezone
+      : DEFAULT_FALLBACK_TIMEZONE;
+  const salonTodayYmd = todayInZone(salonZone);
 
   const [serviceResult, staffResult] = await Promise.all([
     pool.query(
@@ -73,6 +87,13 @@ export default async function ChooseTimePage({
           brand={brand}
           picker={t.booking.timePicker}
           localeTag={bcp47ForLocale(locale)}
+          salonZone={salonZone}
+          salonTodayYmd={salonTodayYmd}
+          conflictNotice={
+            conflict === "1"
+              ? "That time was just taken. Please pick another slot."
+              : null
+          }
         />
       </div>
     </div>

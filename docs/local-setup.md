@@ -16,7 +16,27 @@ npm run db:migrate
 `db:migrate` applies every `db/migrations/public/*.sql` file in lexical order and
 records each file in `schema_migrations`. Re-runs skip already-applied files.
 
-To prove a clean environment:
+### Existing / production databases (hand-applied schema)
+
+`001_init.sql` uses bare `CREATE TABLE` (no `IF NOT EXISTS`). If the database
+already has tables but **no** `schema_migrations` rows, plain `db:migrate` will
+fail on `001`. In that case, once:
+
+```bash
+npm run db:migrate:mark-applied
+```
+
+This records every current `*.sql` file as applied **without** re-running SQL.
+Afterwards `npm run db:migrate` only applies newer files. `022_baseline_missing_schema.sql`
+is idempotent (`IF NOT EXISTS`) for catch-up on drifted columns/tables.
+
+Prove against a schema-only copy of the local DB:
+
+```bash
+npm run db:migrate:test-baseline
+```
+
+To prove a clean empty environment:
 
 ```bash
 dropdb --if-exists salonflow_migrate_proof

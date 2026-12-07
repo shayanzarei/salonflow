@@ -1,4 +1,8 @@
 import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
+import {
+  findConflictingBooking,
+  isExclusionViolation,
+} from "@/lib/conflict-check";
 import pool from "@/lib/db";
 import { sendEmail } from "@/lib/emails/send";
 import {
@@ -15,6 +19,8 @@ const ALLOWED_BOOKING_STATUSES = new Set([
   "completed",
   "no_show",
 ]);
+
+const ACTIVE_STATUSES = new Set(["confirmed", "pending"]);
 
 export async function POST(req: NextRequest) {
   const guard = await requireOwnerTenant();
@@ -35,10 +41,66 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid request." }, { status: 400 });
     }
 
-    const updated = await pool.query(
-      `UPDATE bookings SET status = $1 WHERE id = $2 AND tenant_id = $3`,
-      [status, booking_id, tenant_id]
-    );
+    // CON-02: reactivating into confirmed/pending must not overlap another
+    // active booking. Load times first so we can conflict-check before UPDATE.
+    if (ACTIVE_STATUSES.has(status)) {
+      const current = await pool.query(
+        `SELECT staff_id, booking_start_utc, booking_end_utc, status
+         FROM bookings
+         WHERE id = $1 AND tenant_id = $2`,
+        [booking_id, tenant_id]
+      );
+      const row = current.rows[0] as
+        | {
+            staff_id: string;
+            booking_start_utc: string | Date;
+            booking_end_utc: string | Date;
+            status: string;
+          }
+        | undefined;
+      if (!row) {
+        return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+      }
+
+      if (!ACTIVE_STATUSES.has(row.status)) {
+        const startUtc = new Date(row.booking_start_utc).toISOString();
+        const endUtc = new Date(row.booking_end_utc).toISOString();
+        const conflictId = await findConflictingBooking(pool, {
+          staffId: row.staff_id,
+          startUtc,
+          endUtc,
+          excludeBookingId: booking_id,
+        });
+        if (conflictId) {
+          return NextResponse.json(
+            {
+              error:
+                "Cannot reactivate: this staff member already has an overlapping booking.",
+            },
+            { status: 409 }
+          );
+        }
+      }
+    }
+
+    let updated;
+    try {
+      updated = await pool.query(
+        `UPDATE bookings SET status = $1 WHERE id = $2 AND tenant_id = $3`,
+        [status, booking_id, tenant_id]
+      );
+    } catch (err) {
+      if (isExclusionViolation(err)) {
+        return NextResponse.json(
+          {
+            error:
+              "Cannot reactivate: this staff member was just booked for an overlapping time.",
+          },
+          { status: 409 }
+        );
+      }
+      throw err;
+    }
     if (updated.rowCount === 0) {
       return NextResponse.json({ error: "Booking not found." }, { status: 404 });
     }

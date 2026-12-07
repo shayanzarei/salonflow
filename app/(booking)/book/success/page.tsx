@@ -37,19 +37,22 @@ export default async function SuccessPage({
 
   let bookingData: {
     booking_start_utc: string;
+    booking_end_utc: string;
     service_name: string;
     duration_mins: number;
     price: string | number;
     staff_name: string;
   } | null = null;
 
-  if (booking) {
-    // Read the canonical UTC column. The legacy `booked_at` is maintained
-    // read-only by trigger and must not be relied on in app code.
+  if (booking && tenant?.id) {
+    // Scope to this Host's tenant so a guessed UUID from another salon
+    // returns nothing. Never select client_name / email / phone — those
+    // must not appear on an unauthenticated success URL.
     const result = await pool.query(
       `SELECT
          b.id,
          b.booking_start_utc,
+         b.booking_end_utc,
          s.name AS service_name,
          s.duration_mins,
          s.price,
@@ -57,8 +60,8 @@ export default async function SuccessPage({
        FROM bookings b
        JOIN services s ON b.service_id = s.id
        JOIN staff st ON b.staff_id = st.id
-       WHERE b.id = $1`,
-      [booking]
+       WHERE b.id = $1 AND b.tenant_id = $2`,
+      [booking, tenant.id]
     );
     bookingData = result.rows[0] ?? null;
   }
@@ -72,6 +75,15 @@ export default async function SuccessPage({
       : DEFAULT_FALLBACK_TIMEZONE;
 
   const bookedAt = bookingData ? new Date(bookingData.booking_start_utc) : null;
+  const bookedEnd = bookingData
+    ? new Date(bookingData.booking_end_utc)
+    : null;
+
+  function googleCalendarDates(start: Date, end: Date): string {
+    const fmt = (d: Date) =>
+      d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    return `${fmt(start)}/${fmt(end)}`;
+  }
   const salonName = tenant?.name ?? "the salon";
   const priceNum =
     bookingData != null
@@ -243,8 +255,8 @@ export default async function SuccessPage({
         <div className="flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-8">
           <a
             href={
-              bookedAt
-                ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(bookingData?.service_name ?? t.booking.success.calendarEventDefault)}&dates=${bookedAt.toISOString().replace(/[-:]/g, "").split(".")[0]}Z/${bookedAt.toISOString().replace(/[-:]/g, "").split(".")[0]}Z`
+              bookedAt && bookedEnd
+                ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(bookingData?.service_name ?? t.booking.success.calendarEventDefault)}&dates=${googleCalendarDates(bookedAt, bookedEnd)}`
                 : "#"
             }
             target="_blank"

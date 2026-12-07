@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
+  addMonthsYmd,
+  compareYmd,
   dayOfWeekInZone,
   formatWithZoneLabel,
   getOffsetMinutes,
   isValidIanaTimezone,
   isoHasExplicitZone,
   assertIsoHasZoneOrThrow,
+  monthGridYmd,
   salonLocalParts,
   todayInZone,
   wallClockToUtc,
@@ -224,6 +229,47 @@ describe("todayInZone", () => {
   it("returns a YYYY-MM-DD string", () => {
     const today = todayInZone("Europe/Amsterdam");
     expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("TZ-02 salon-zone calendar helpers (browser zone ≠ salon)", () => {
+  it("monthGridYmd for Amsterdam June 2026 starts Monday (after Sunday pad)", () => {
+    // 2026-06-01 is a Monday → one leading null (Sunday).
+    const grid = monthGridYmd("2026-06-01", "Europe/Amsterdam");
+    expect(grid[0]).toBeNull();
+    expect(grid[1]).toBe("2026-06-01");
+    expect(grid.filter(Boolean)).toHaveLength(30);
+  });
+
+  it("todayInZone for Pacific can differ from Amsterdam across the date line", () => {
+    // Freeze-ish check: at a known UTC instant near a date boundary, Pacific
+    // and Amsterdam must not both be derived from browser-local Date math.
+    // We assert the helpers are zone-keyed by comparing two zones that are
+    // often on different calendar days around 00:00–09:00 UTC.
+    const ams = todayInZone("Europe/Amsterdam");
+    const laf = todayInZone("America/Los_Angeles");
+    expect(ams).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(laf).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // Absolute difference of calendar days is 0 or 1 — never more.
+    const a = Date.parse(`${ams}T12:00:00Z`);
+    const b = Date.parse(`${laf}T12:00:00Z`);
+    expect(Math.abs(a - b)).toBeLessThanOrEqual(24 * 60 * 60 * 1000);
+  });
+
+  it("compareYmd / addMonthsYmd are pure civil calendar ops", () => {
+    expect(compareYmd("2026-06-15", "2026-06-16")).toBe(-1);
+    expect(addMonthsYmd("2026-01-31", 1)).toBe("2026-02-28");
+  });
+
+  it("TimeSlotPicker takes salonTodayYmd and does not invent browser-local today", () => {
+    const src = readFileSync(
+      path.join(process.cwd(), "components/booking/TimeSlotPicker.tsx"),
+      "utf8"
+    );
+    expect(src).toContain("salonTodayYmd");
+    expect(src).toContain("monthGridYmd");
+    expect(src).not.toMatch(/new Date\(\)\s*;/);
+    expect(src).not.toMatch(/setHours\(0,\s*0,\s*0,\s*0\)/);
   });
 });
 

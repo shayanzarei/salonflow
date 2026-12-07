@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth/require-admin";
 import pool from "@/lib/db";
+import { isSafeHttpUrl } from "@/lib/url-safety";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -17,14 +18,26 @@ export async function POST(req: NextRequest) {
     const tenantId = formData.get("tenant_id") as string;
     const phone = (formData.get("phone") as string | null) ?? "";
     const address = (formData.get("address") as string | null) ?? "";
-    const instagram = (formData.get("social_instagram") as string | null) ?? "";
-    const facebook = (formData.get("social_facebook") as string | null) ?? "";
-    const tiktok = (formData.get("social_tiktok") as string | null) ?? "";
-    const youtube = (formData.get("social_youtube") as string | null) ?? "";
+    const instagram = ((formData.get("social_instagram") as string | null) ?? "").trim();
+    const facebook = ((formData.get("social_facebook") as string | null) ?? "").trim();
+    const tiktok = ((formData.get("social_tiktok") as string | null) ?? "").trim();
+    const youtube = ((formData.get("social_youtube") as string | null) ?? "").trim();
 
     if (!tenantId) {
       return NextResponse.json(
         { error: "tenant_id required" },
+        { status: 400 }
+      );
+    }
+
+    if (
+      !isSafeHttpUrl(instagram) ||
+      !isSafeHttpUrl(facebook) ||
+      !isSafeHttpUrl(tiktok) ||
+      !isSafeHttpUrl(youtube)
+    ) {
+      return NextResponse.json(
+        { error: "Social URLs must be http(s)" },
         { status: 400 }
       );
     }

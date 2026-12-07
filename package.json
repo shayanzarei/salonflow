@@ -12,6 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:migrate": "node scripts/migrate.mjs",
+    "db:migrate:mark-applied": "node scripts/migrate.mjs --mark-applied",
+    "db:migrate:test-baseline": "node scripts/test-migrate-baseline.mjs",
     "seed": "node --env-file=.env.local scripts/seed.mjs"
   },
   "dependencies": {

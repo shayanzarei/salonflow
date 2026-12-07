@@ -16,7 +16,8 @@
     "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
     "db:migrate:mark-applied": "node --env-file=.env.local scripts/migrate.mjs --mark-applied",
     "db:migrate:test-baseline": "node scripts/test-migrate-baseline.mjs",
-    "seed": "node --env-file=.env.local scripts/seed.mjs"
+    "seed": "node --env-file=.env.local scripts/seed.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@prisma/client": "^7.7.0",
@@ -47,6 +48,7 @@
     "eslint-config-prettier": "^10.1.1",
     "prettier": "^3.6.2",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^2.1.9"
   }

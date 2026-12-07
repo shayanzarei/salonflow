@@ -1,43 +1,57 @@
-import { defineConfig, devices } from "@playwright/test";
-import { config as loadEnv } from "dotenv";
 import path from "node:path";
+import { defineConfig, devices } from "@playwright/test";
+import dotenv from "dotenv";
 
-loadEnv({ path: path.resolve(__dirname, ".env.local") });
+dotenv.config({ path: path.join(__dirname, ".env.local") });
 
 const PORT = Number(process.env.E2E_PORT ?? 3000);
-// Prefer localhost (not 127.0.0.1) so auth cookies and Host resolution match.
-const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
+// Prefer localhost (not 127.0.0.1) so cookies match NEXTAUTH_URL in .env.local.
+const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
   workers: 1,
-  timeout: 90_000,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  timeout: 120_000,
   expect: { timeout: 15_000 },
-  reporter: [["list"], ["html", { open: "never", outputFolder: "tmp/playwright-report" }]],
-  outputDir: "tmp/playwright-output",
+  reporter: [["list"]],
+  globalSetup: path.join(__dirname, "tests/e2e/global-setup.ts"),
   use: {
-    baseURL: BASE_URL,
-    trace: "on-first-retry",
+    baseURL,
+    trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    video: "off",
+    video: "retain-on-failure",
+    navigationTimeout: 30_000,
   },
   projects: [
     {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      name: "desktop",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 800 },
+      },
+    },
+    {
+      name: "mobile",
+      use: {
+        ...devices["iPhone 12"],
+        // Keep Chromium so we do not require WebKit installs in CI/local.
+        browserName: "chromium",
+        viewport: { width: 375, height: 812 },
+        isMobile: true,
+        hasTouch: true,
+      },
     },
   ],
   webServer: {
     command: "bash scripts/e2e-webserver.sh",
-    // Apex `/` is 404 without a marketing tenant; /login is always 200.
-    url: `${BASE_URL}/login`,
-    reuseExistingServer: !process.env.CI,
+    url: `${baseURL}/login`,
+    // Always start our e2e webserver (EMAIL_MODE=log + salonflow_e2e DB).
+    reuseExistingServer: false,
     timeout: 180_000,
     stdout: "pipe",
     stderr: "pipe",
   },
-  globalSetup: "./tests/e2e/global-setup.ts",
 });

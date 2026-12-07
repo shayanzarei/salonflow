@@ -134,3 +134,33 @@ npm run dev
 
 Open `http://localhost:3000` (marketing) or `http://{SEED_TENANT_SLUG}.localhost:3000`
 (tenant site + `/book`).
+
+## 6. Playwright end-to-end suite
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e
+```
+
+What it does:
+
+- Creates / migrates / seeds a dedicated local DB `salonflow_e2e` (never your
+  day-to-day DB, never production). `SEED_TENANT_SLUG` must not be `lona`.
+- Starts `next dev` on `127.0.0.1:3000` with `EMAIL_MODE=log` and
+  `DATABASE_URL` pointed at `salonflow_e2e`.
+- Runs every spec in `tests/e2e/` on **desktop (1280px)** and **mobile
+  (375px / iPhone)** against `http://{SEED_TENANT_SLUG}.localhost:3000` and
+  `http://127.0.0.1:3000` only.
+- Reads confirmation / verification / reminder mail from `tmp/outbox/`.
+
+Requirements:
+
+- Postgres on localhost (same as §1)
+- Filled `SEED_*` credentials in `.env.local`
+- Chromium via Playwright
+- Reminder coverage calls `scripts/e2e-run-reminders.ts` (same 24h window as
+  the Inngest job). You do **not** need the Inngest dev server for
+  `npm run test:e2e`; start `npx inngest-cli@latest dev` only if you want to
+  exercise the real `/api/inngest` webhook locally.
+
+Safety: the suite refuses non-localhost DB URLs and refuses `SEED_TENANT_SLUG=lona`.

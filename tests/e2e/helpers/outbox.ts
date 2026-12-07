@@ -1,4 +1,4 @@
-import { readdir, readFile, rm, mkdir } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { outboxDir } from "./env";
 
@@ -15,13 +15,12 @@ export type OutboxFile = {
   subject: string;
 };
 
-async function listOutboxFiles(): Promise<string[]> {
-  const dir = outboxDir();
+async function listFiles(): Promise<string[]> {
   try {
-    const names = await readdir(dir);
+    const names = await readdir(outboxDir());
     return names
       .filter((n) => n.endsWith(".html"))
-      .map((n) => path.join(dir, n))
+      .map((n) => path.join(outboxDir(), n))
       .sort();
   } catch {
     return [];
@@ -31,20 +30,25 @@ async function listOutboxFiles(): Promise<string[]> {
 export async function waitForOutboxEmail(opts: {
   toIncludes?: string;
   subjectIncludes?: string;
+  afterMs?: number;
   timeoutMs?: number;
 }): Promise<OutboxFile> {
-  const timeoutMs = opts.timeoutMs ?? 20_000;
+  const timeoutMs = opts.timeoutMs ?? 25_000;
+  const afterMs = opts.afterMs ?? 0;
   const started = Date.now();
 
   while (Date.now() - started < timeoutMs) {
-    const files = await listOutboxFiles();
-    for (const file of files.reverse()) {
+    for (const file of (await listFiles()).reverse()) {
+      if (afterMs > 0) {
+        const mtimeMs = (await stat(file)).mtimeMs;
+        if (mtimeMs < afterMs) continue;
+      }
       const html = await readFile(file, "utf8");
       if (!html.includes("kind:</strong> email")) continue;
-      const toMatch = html.match(/<strong>to:<\/strong>\s*([^<]+)/i);
-      const subjectMatch = html.match(/<strong>subject:<\/strong>\s*([^<]+)/i);
-      const to = (toMatch?.[1] ?? "").trim();
-      const subject = (subjectMatch?.[1] ?? "").trim();
+      const to = (html.match(/<strong>to:<\/strong>\s*([^<]+)/i)?.[1] ?? "").trim();
+      const subject = (
+        html.match(/<strong>subject:<\/strong>\s*([^<]+)/i)?.[1] ?? ""
+      ).trim();
       if (opts.toIncludes && !to.toLowerCase().includes(opts.toIncludes.toLowerCase())) {
         continue;
       }
@@ -58,7 +62,6 @@ export async function waitForOutboxEmail(opts: {
     }
     await new Promise((r) => setTimeout(r, 250));
   }
-
   throw new Error(
     `Timed out waiting for outbox email` +
       (opts.toIncludes ? ` to~=${opts.toIncludes}` : "") +
@@ -66,12 +69,37 @@ export async function waitForOutboxEmail(opts: {
   );
 }
 
+export async function countOutboxEmails(opts: {
+  toIncludes?: string;
+  subjectIncludes?: string;
+}): Promise<number> {
+  let n = 0;
+  for (const file of await listFiles()) {
+    const html = await readFile(file, "utf8");
+    if (!html.includes("kind:</strong> email")) continue;
+    const to = (html.match(/<strong>to:<\/strong>\s*([^<]+)/i)?.[1] ?? "").trim();
+    const subject = (
+      html.match(/<strong>subject:<\/strong>\s*([^<]+)/i)?.[1] ?? ""
+    ).trim();
+    if (opts.toIncludes && !to.toLowerCase().includes(opts.toIncludes.toLowerCase())) {
+      continue;
+    }
+    if (
+      opts.subjectIncludes &&
+      !subject.toLowerCase().includes(opts.subjectIncludes.toLowerCase())
+    ) {
+      continue;
+    }
+    n += 1;
+  }
+  return n;
+}
+
 export function extractFirstHref(html: string, includes: string): string {
   const re = /href=["']([^"']+)["']/gi;
   let match: RegExpExecArray | null;
   while ((match = re.exec(html))) {
-    const href = match[1];
-    if (href.includes(includes)) return href;
+    if (match[1].includes(includes)) return match[1];
   }
   throw new Error(`No href containing "${includes}" in outbox HTML`);
 }

@@ -36,11 +36,15 @@ yarn-error.log*
 
 # Local outbox for EMAIL_MODE=log + Playwright artifacts
 /tmp/outbox/
+/tmp/e2e-env.sh
+/tmp/e2e.json
 /tmp/e2e-screenshots/
 /tmp/playwright-report/
 /tmp/playwright-output/
 /test-results/
 /playwright-report/
+/blob-report/
+/playwright/.cache/
 
 # vercel
 .vercel
@@ -49,7 +53,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# FUSE filesystem ghosts left by sandboxed editors that rewrite files
-# in-place (perl -i, sed -i, etc). They're invisible to the real
-# macOS/Linux filesystem but show up as untracked in git. Never commit.
-.fuse_hidden*
+# Local DB dumps / scratch
+/tmp/*.sql
+/tmp/*.dump

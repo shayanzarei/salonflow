@@ -135,30 +135,11 @@ export async function POST(req: NextRequest) {
     }
 
     // CON-01: re-validate against computeSlots (hours, grid, duration, not past).
-    const offered = await isOfferedAvailableSlot({
-      serviceId: service_id,
-      staffId: staff_id,
-      tenantId: tenant_id,
-      startUtc: bookingDate,
-      salonZone: tenantZone,
-    });
-    if (!offered) {
-      // UX-03 / CON-01: treat "slot no longer offered" (booked, past, outside
-      // hours) as 409 so the booking widget redirects to /book/time?conflict=1
-      // instead of leaving the customer on confirm with a dead time.
-      return NextResponse.json(
-        {
-          error:
-            'That time is not available. Please choose another slot from the booking calendar.',
-        },
-        { status: 409 }
-      );
-    }
-
     // Single source of truth for the overlap rule (see lib/conflict-check.ts).
-    // Inlining the query here used to drift out of sync with the manual/update
-    // endpoints and with availability — producing "looks free, returns 409"
-    // bugs.
+    // Check conflict BEFORE isOfferedAvailableSlot: when the loser of a race
+    // re-validates, computeSlots already hides the taken slot, so "not offered"
+    // would otherwise become a 400 and BookingConfirmForm would not redirect
+    // to /book/time?conflict=1 (it only treats 409 as a conflict).
     const conflictId = await findConflictingBooking(pool, {
       staffId: staff_id,
       startUtc: bookingDate.toISOString(),
@@ -168,6 +149,38 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: 'This time slot is already booked. Please choose another time.' },
         { status: 409 }
+      );
+    }
+
+    // CON-01: re-validate against computeSlots (hours, grid, duration, not past).
+    const offered = await isOfferedAvailableSlot({
+      serviceId: service_id,
+      staffId: staff_id,
+      tenantId: tenant_id,
+      startUtc: bookingDate,
+      salonZone: tenantZone,
+    });
+    if (!offered) {
+      // Winner may have committed between the conflict check above and this
+      // offered check — re-query so the loser still gets 409 (conflict UX)
+      // instead of a generic 400.
+      const raced = await findConflictingBooking(pool, {
+        staffId: staff_id,
+        startUtc: bookingDate.toISOString(),
+        endUtc: bookingEndUtc.toISOString(),
+      });
+      if (raced) {
+        return NextResponse.json(
+          { error: 'This time slot is already booked. Please choose another time.' },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json(
+        {
+          error:
+            'That time is not available. Please choose another slot from the booking calendar.',
+        },
+        { status: 400 }
       );
     }
 

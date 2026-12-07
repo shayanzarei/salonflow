@@ -1,6 +1,6 @@
-import type { Page, TestInfo } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-const EXPECTED_STATUS = new Set([
+const EXPECTED_STATUS = new Set<number>([
   // Allowlisted statuses that tests may provoke on purpose.
 ]);
 
@@ -10,7 +10,6 @@ const EXPECTED_STATUS = new Set([
  */
 export function attachStrictNetworkGuards(
   page: Page,
-  testInfo: TestInfo,
   opts?: { allowStatus?: number[] }
 ) {
   const allow = new Set([...(opts?.allowStatus ?? []), ...EXPECTED_STATUS]);
@@ -45,7 +44,6 @@ export function attachStrictNetworkGuards(
     failures.push(`http ${status} ${url}`);
   });
 
-  testInfo.attachments; // keep reference
   return {
     assertClean: () => {
       if (failures.length) {

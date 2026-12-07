@@ -1,9 +1,5 @@
 import { test, expect } from "./fixtures";
-import {
-  gotoConfirm,
-  pickFirstAvailableSlot,
-  submitConfirmForm,
-} from "./helpers/booking";
+import { gotoConfirm, pickFirstAvailableSlot } from "./helpers/booking";
 import { countBookingsAtInstant } from "./helpers/db";
 
 test.describe("2. Double booking", () => {

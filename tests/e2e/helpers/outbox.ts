@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { outboxDir } from "./env";
 
@@ -39,6 +39,10 @@ export async function waitForOutboxEmail(opts: {
 
   while (Date.now() - started < timeoutMs) {
     for (const file of (await listFiles()).reverse()) {
+      if (afterMs > 0) {
+        const mtimeMs = (await stat(file)).mtimeMs;
+        if (mtimeMs < afterMs) continue;
+      }
       const html = await readFile(file, "utf8");
       if (!html.includes("kind:</strong> email")) continue;
       const to = (html.match(/<strong>to:<\/strong>\s*([^<]+)/i)?.[1] ?? "").trim();
@@ -54,9 +58,6 @@ export async function waitForOutboxEmail(opts: {
       ) {
         continue;
       }
-      // Prefer files written after `afterMs` when provided.
-      const stamp = path.basename(file).slice(0, 24);
-      void stamp;
       return { file, html, to, subject };
     }
     await new Promise((r) => setTimeout(r, 250));

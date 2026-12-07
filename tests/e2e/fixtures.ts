@@ -9,11 +9,13 @@ type Fixtures = {
 export const test = base.extend<Fixtures>({
   allowHttpStatuses: [[], { option: true }],
 
-  page: async ({ page, allowHttpStatuses }, use, testInfo) => {
-    const guards = attachStrictNetworkGuards(page, testInfo, {
+  // Second arg is Playwright's fixture runner (commonly named `use`); rename
+  // so eslint react-hooks does not treat it as the React `use` hook.
+  page: async ({ page, allowHttpStatuses }, providePage) => {
+    const guards = attachStrictNetworkGuards(page, {
       allowStatus: allowHttpStatuses,
     });
-    await use(page);
+    await providePage(page);
     guards.assertClean();
   },
 });

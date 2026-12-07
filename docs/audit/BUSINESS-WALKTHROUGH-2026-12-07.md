@@ -31,6 +31,9 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 ### BW-05: Dead links — FIXED (2026-12-07)
 - Verified: `/terms` 200 (draft placeholders); footer blog link removed; signup terms → `/terms`; dashboard Help → `/contact` 200. Other crawl note: footer social icons still `href="#"`.
 
+### BW-05b: Footer social icons — FIXED (2026-12-07)
+- Verified: homepage footer has no Instagram/Facebook/YouTube icons and no `href="#"`. Resources lists FAQs and Contact only (no Blog) in en. Unused `footer.blog` strings removed from en and nl.
+
 ### BW-06: Demo booking shows fake data and accepts past times — FIXED (2026-12-07)
 - Verified: confirmation shows real date/time + Jitsi label; GET marks today’s past slots unavailable; POST `09:00` today → 400. Screenshot `tmp/bill01-artifacts/bw06-confirmation.png`.
 

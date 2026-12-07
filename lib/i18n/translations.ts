@@ -96,7 +96,6 @@ export type Messages = {
     company: string;
     pricing: string;
     demo: string;
-    blog: string;
     faqs: string;
     about: string;
     contact: string;
@@ -185,7 +184,6 @@ const en: Messages = {
     company: "Company",
     pricing: "Pricing",
     demo: "Book a Demo",
-    blog: "Blog",
     faqs: "FAQs",
     about: "About Us",
     contact: "Contact",
@@ -272,7 +270,6 @@ const nl: Messages = {
     company: "Bedrijf",
     pricing: "Prijzen",
     demo: "Demo boeken",
-    blog: "Blog",
     faqs: "FAQ",
     about: "Over ons",
     contact: "Contact",

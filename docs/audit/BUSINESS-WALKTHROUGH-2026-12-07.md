@@ -49,7 +49,7 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 ### BW-08: Approval flow gives nobody the information they need
 - Owner email on approve and on send-back, and the required draft note, were done in BW-01 (`ef97568`). Submit email is still to check.
 - Admin preview — FIXED (2026-12-07). Verified: on draft `shayanzareiy-teststrip.localhost:3000`, logged-out and owner `?preview=1` stay "Website coming soon". Admin `?preview=1` and the Preview site button (draft and pending) show the site, the bar "Preview — not public" (nl: "Voorbeeld — niet openbaar"), and `noindex, nofollow`.
-- Admin overview shows total salons, total bookings and "platform revenue" (the salons' booking revenue, not SoloHub's). It doesn't show pending approvals, trials ending, or SoloHub's own MRR.
+- Admin overview — FIXED (2026-12-07). Verified on `/admin`: "Salon booking revenue" is €140.00 (confirmed booking prices), pending approvals is 0 and links to `/admin/tenants?status=pending_approval`, trials ending in 7 days is 0 with the window end shown in Europe/Amsterdam ("Through 14 Dec 2026"), and "MRR (paid plans)" is €0.00. Dutch labels match with `NEXT_LOCALE=nl`.
 - Tenant list lacks trial end, paid/beta state and time waiting. Typo "Signuture" in the template filter.
 
 ---

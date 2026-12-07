@@ -88,6 +88,15 @@ export type Messages = {
     leads: string;
     settings: string;
     superAdmin: string;
+    overviewTitle: string;
+    overviewSubtitle: string;
+    totalSalons: string;
+    totalBookings: string;
+    salonBookingRevenue: string;
+    pendingApprovals: string;
+    trialsEnding: string;
+    trialsThrough: string;
+    mrrPaid: string;
   };
   footer: {
     tagline: string;
@@ -176,6 +185,15 @@ const en: Messages = {
     leads: "Leads",
     settings: "Settings",
     superAdmin: "Super Admin",
+    overviewTitle: "Platform overview",
+    overviewSubtitle: "All salons on SoloHub",
+    totalSalons: "Total salons",
+    totalBookings: "Total bookings",
+    salonBookingRevenue: "Salon booking revenue",
+    pendingApprovals: "Pending approvals",
+    trialsEnding: "Trials ending in 7 days",
+    trialsThrough: "Through",
+    mrrPaid: "MRR (paid plans)",
   },
   footer: {
     tagline: "The operating system for independent professionals.",
@@ -262,6 +280,15 @@ const nl: Messages = {
     leads: "Leads",
     settings: "Instellingen",
     superAdmin: "Superbeheer",
+    overviewTitle: "Platformoverzicht",
+    overviewSubtitle: "Alle salons op SoloHub",
+    totalSalons: "Salons in totaal",
+    totalBookings: "Boekingen in totaal",
+    salonBookingRevenue: "Omzet uit salonboekingen",
+    pendingApprovals: "Wacht op goedkeuring",
+    trialsEnding: "Proefperiodes die binnen 7 dagen eindigen",
+    trialsThrough: "Tot",
+    mrrPaid: "MRR (betaalde pakketten)",
   },
   footer: {
     tagline: "Het besturingssysteem voor zelfstandige professionals.",

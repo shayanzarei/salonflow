@@ -97,6 +97,14 @@ export type Messages = {
     trialsEnding: string;
     trialsThrough: string;
     mrrPaid: string;
+    trialEnds: string;
+    access: string;
+    waitingSince: string;
+    accessPaid: string;
+    accessTrial: string;
+    accessBeta: string;
+    accessExpired: string;
+    accessSuspended: string;
   };
   footer: {
     tagline: string;
@@ -194,6 +202,14 @@ const en: Messages = {
     trialsEnding: "Trials ending in 7 days",
     trialsThrough: "Through",
     mrrPaid: "MRR (paid plans)",
+    trialEnds: "Trial ends",
+    access: "Access",
+    waitingSince: "Waiting since",
+    accessPaid: "Paid",
+    accessTrial: "Trial {n} days",
+    accessBeta: "Beta access",
+    accessExpired: "Expired",
+    accessSuspended: "Suspended",
   },
   footer: {
     tagline: "The operating system for independent professionals.",
@@ -289,6 +305,14 @@ const nl: Messages = {
     trialsEnding: "Proefperiodes die binnen 7 dagen eindigen",
     trialsThrough: "Tot",
     mrrPaid: "MRR (betaalde pakketten)",
+    trialEnds: "Proefperiode eindigt",
+    access: "Toegang",
+    waitingSince: "Wacht sinds",
+    accessPaid: "Betaald",
+    accessTrial: "Proefperiode {n} dagen",
+    accessBeta: "Bètatoegang",
+    accessExpired: "Verlopen",
+    accessSuspended: "Opgeschort",
   },
   footer: {
     tagline: "Het besturingssysteem voor zelfstandige professionals.",

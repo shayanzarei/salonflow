@@ -10,7 +10,13 @@ import {
 } from "@/components/ds/Table";
 import { EyeIcon, PlusIcon } from "@/components/ui/Icons";
 import pool from "@/lib/db";
-import { hasBetaAccess, isBetaModeEnabled } from "@/lib/tenant-access";
+import { getServerTranslations } from "@/lib/i18n/server";
+import { resolveAccessState, type AccessState } from "@/lib/tenant-access";
+import {
+  DEFAULT_FALLBACK_TIMEZONE,
+  formatInZone,
+} from "@/lib/timezone";
+import { WEBSITE_TEMPLATES } from "@/lib/website-templates";
 import Link from "next/link";
 
 type QueryParams = {
@@ -27,6 +33,40 @@ const PLAN_LABELS: Record<(typeof PLAN_OPTIONS)[number], string> = {
   hub: "Hub",
   agency: "Agency",
 };
+
+function formatAdminDate(
+  value: string | Date | null,
+  locale: "en" | "nl"
+): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return formatInZone(
+    date,
+    DEFAULT_FALLBACK_TIMEZONE,
+    { day: "numeric", month: "short", year: "numeric" },
+    locale === "nl" ? "nl-NL" : "en-GB"
+  );
+}
+
+function accessLabel(
+  state: AccessState,
+  copy: {
+    accessPaid: string;
+    accessTrial: string;
+    accessBeta: string;
+    accessExpired: string;
+    accessSuspended: string;
+  }
+): string {
+  if (state.kind === "paid") return copy.accessPaid;
+  if (state.kind === "trial") {
+    return copy.accessTrial.replace("{n}", String(state.daysLeft));
+  }
+  if (state.kind === "beta") return copy.accessBeta;
+  if (state.kind === "suspended") return copy.accessSuspended;
+  return copy.accessExpired;
+}
 
 function formatWaitingFor(submittedAt: string | Date | null): string | null {
   if (!submittedAt) return null;
@@ -108,6 +148,8 @@ export default async function AdminTenantsPage({
        t.created_at,
        t.website_review_submitted_at,
        COALESCE(t.tenant_status, 'trial') AS tenant_status,
+       t.trial_ends_at,
+       t.stripe_subscription_id,
        COUNT(b.id)::int AS booking_count
      FROM tenants t
      LEFT JOIN bookings b ON t.id = b.tenant_id
@@ -118,7 +160,8 @@ export default async function AdminTenantsPage({
   );
 
   const tenants = result.rows;
-  const betaMode = isBetaModeEnabled();
+  const { locale, t } = await getServerTranslations();
+  const copy = t.admin;
 
   return (
     <div className="min-w-0">
@@ -158,13 +201,16 @@ export default async function AdminTenantsPage({
           </div>
         ) : (
           <div className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
-            <Table className="min-w-[920px]">
+            <Table className="min-w-[1180px]">
               <thead>
                 <THeadRow>
                   <TH>Tenant</TH>
                   <TH>Plan</TH>
                   <TH>Template</TH>
                   <TH>Status</TH>
+                  <TH>{copy.trialEnds}</TH>
+                  <TH>{copy.access}</TH>
+                  <TH>{copy.waitingSince}</TH>
                   <TH>Started</TH>
                   <TH className="text-right">Actions</TH>
                 </THeadRow>
@@ -199,8 +245,10 @@ export default async function AdminTenantsPage({
                       </Badge>
                     </TD>
                     <TD>
-                      <Badge variant="neutral" className="capitalize">
-                        {tenant.website_template}
+                      <Badge variant="neutral">
+                        {WEBSITE_TEMPLATES.find(
+                          (item) => item.id === tenant.website_template
+                        )?.label ?? tenant.website_template}
                       </Badge>
                     </TD>
                     <TD>
@@ -219,23 +267,39 @@ export default async function AdminTenantsPage({
                             ? "Pending approval"
                             : tenant.website_status}
                         </span>
-                        {tenant.website_status === "pending_approval" ? (
-                          <span className="pl-3 text-[11px] font-normal text-amber-700">
+                      </span>
+                    </TD>
+                    <TD className="text-gray-600">
+                      {formatAdminDate(tenant.trial_ends_at, locale)}
+                    </TD>
+                    <TD className="text-gray-700">
+                      {accessLabel(
+                        resolveAccessState({
+                          tenant_status: tenant.tenant_status,
+                          trial_ends_at: tenant.trial_ends_at,
+                          stripe_subscription_id: tenant.stripe_subscription_id,
+                          website_status: tenant.website_status,
+                        }),
+                        copy
+                      )}
+                    </TD>
+                    <TD className="text-gray-600">
+                      {tenant.website_status === "pending_approval" ? (
+                        <span className="inline-flex flex-col">
+                          <span>
+                            {formatAdminDate(
+                              tenant.website_review_submitted_at,
+                              locale
+                            )}
+                          </span>
+                          <span className="text-[11px] text-amber-700">
                             {formatWaitingFor(tenant.website_review_submitted_at) ??
                               "waiting"}
                           </span>
-                        ) : null}
-                        {hasBetaAccess(
-                          { website_status: tenant.website_status },
-                          betaMode
-                        ) ? (
-                          <span className="pl-3">
-                            <Badge variant="brand" className="normal-case">
-                              Beta access
-                            </Badge>
-                          </span>
-                        ) : null}
-                      </span>
+                        </span>
+                      ) : (
+                        "—"
+                      )}
                     </TD>
                     <TD className="text-gray-600">
                       {new Date(tenant.created_at).toLocaleDateString("en-US", {

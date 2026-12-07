@@ -30,13 +30,13 @@ import { useState, type FormEvent } from "react";
  *     the handler).
  *
  * The fields and styling mirror the previous server-rendered form 1:1. We
- * keep the hidden inputs the API expects (`tenant_id`, `service_id`, etc.)
+ * keep the hidden inputs the API expects (`service_id`, `staff_id`, etc.; the
+ * tenant is resolved server-side from the Host header)
  * rather than building a JSON payload, because the API already accepts
  * `formData` and there's no reason to fork the contract.
  */
 
 type Props = {
-  tenantId: string;
   serviceId: string;
   staffId: string;
   bookedAt: string; // UTC ISO with explicit zone — passed through from the URL
@@ -58,7 +58,6 @@ type Props = {
 };
 
 export default function BookingConfirmForm({
-  tenantId,
   serviceId,
   staffId,
   bookedAt,
@@ -130,7 +129,6 @@ export default function BookingConfirmForm({
       noValidate={false}
       className="flex flex-col gap-5"
     >
-      <input type="hidden" name="tenant_id" value={tenantId} />
       <input type="hidden" name="service_id" value={serviceId} />
       <input type="hidden" name="staff_id" value={staffId} />
       <input type="hidden" name="booked_at" value={bookedAt} />

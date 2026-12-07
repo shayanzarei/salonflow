@@ -69,9 +69,15 @@ export default function NotificationsBell() {
   }
 
   useEffect(() => {
-    fetchNotifications();
+    // Defer the initial fetch so setState is not synchronous in the effect body.
+    const initial = setTimeout(() => {
+      void fetchNotifications();
+    }, 0);
     const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(interval);
+    };
   }, []);
 
   useEffect(() => {

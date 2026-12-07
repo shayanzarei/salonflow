@@ -9,13 +9,12 @@ import { useState } from "react";
 export function SettingsBrandingForm({
   defaultColor,
   heroImageUrl,
-  salonName,
   saveButtonLabel = "Save branding",
   cancelHref = "/settings",
 }: {
   defaultColor: string;
   heroImageUrl: string;
-  salonName: string;
+  salonName?: string;
   saveButtonLabel?: string;
   cancelHref?: string;
 }) {
@@ -44,6 +43,7 @@ export function SettingsBrandingForm({
 
       <div>
         <ImageUploadField
+          purpose="branding"
           name="hero_image_url"
           label="Hero image"
           value={previewHeroImageUrl}

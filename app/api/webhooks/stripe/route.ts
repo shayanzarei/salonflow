@@ -83,11 +83,10 @@ export async function POST(request: Request) {
       webhookSecret
     );
 
-    let insertedLog = false;
     if (LOGGED_TYPES.has(event.type)) {
-      insertedLog = await insertStripePaymentLog(stripeEventToPaymentLog(event));
+      await insertStripePaymentLog(stripeEventToPaymentLog(event));
     } else if (shouldLogStripeEventSummary(event.type)) {
-      insertedLog = await insertStripePaymentLog({
+      await insertStripePaymentLog({
         source: "webhook",
         event_type: event.type,
         stripe_event_id: event.id,
@@ -109,14 +108,18 @@ export async function POST(request: Request) {
         typeof session.subscription === "string" ? session.subscription : null;
       if (customerId && customerEmail) {
         const provisionResult = await runProvisioningJob({
+          checkoutSessionId: session.id,
           stripeCustomerId: customerId,
           customerEmail,
           stripeSubscriptionId: subscriptionId,
           plan: session.metadata?.plan ?? null,
+          billingCycle: session.metadata?.billingCycle ?? null,
+          clientReferenceId: session.client_reference_id ?? null,
         });
 
-        // Send confirmation email only for newly created accounts (webhook path).
-        // Existing accounts were already emailed from the checkout success page.
+        // Confirmation email only when this run created a brand-new tenant.
+        // Setup-password email is sent inside the provisioning job on create.
+        // Pending-claim and attach paths notify separately.
         if (provisionResult.ok && provisionResult.created && customerEmail) {
           const { subject, html } = subscriptionConfirmationEmail({
             email: customerEmail,

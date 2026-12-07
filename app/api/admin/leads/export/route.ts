@@ -1,6 +1,5 @@
-import { authOptions } from "@/lib/auth-options";
+import { requireAdmin } from "@/lib/auth/require-admin";
 import { findLeads, type LeadFilters, type PlaceLead } from "@/lib/google-places";
-import { getServerSession } from "next-auth/next";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -45,10 +44,8 @@ function leadsToCsv(leads: PlaceLead[]): string {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!(session as { isAdmin?: boolean } | null)?.isAdmin) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
+    const guard = await requireAdmin();
+    if (guard.error) return guard.error;
 
     const body = (await request.json().catch(() => ({}))) as {
       mode?: string;

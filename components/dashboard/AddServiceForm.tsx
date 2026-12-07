@@ -133,13 +133,13 @@ export function AddServiceForm({
                 ) : (
                   <div className="rounded-sm border border-ink-200 bg-ink-50 px-4 py-2.5 text-body-sm text-ink-400">
                     No categories yet —{" "}
-                    <a
+                    <Link
                       href="/services?tab=categories"
                       className="font-medium no-underline"
                       style={{ color: brand }}
                     >
                       create one first
-                    </a>
+                    </Link>
                   </div>
                 )}
               </div>
@@ -159,6 +159,7 @@ export function AddServiceForm({
                * because both feed the same service-card box on /book.
                */}
               <ImageUploadField
+                purpose="service"
                 name="image_url"
                 label="Service image (optional)"
                 value={imageUrl}

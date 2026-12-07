@@ -298,7 +298,6 @@ export default async function BookingDetailPage({
           {booking.status !== "cancelled" && (
             <EditBookingForm
               bookingId={booking.id}
-              tenantId={tenant.id}
               services={services.map((s) => ({
                 id: s.id,
                 name: s.name,
@@ -327,7 +326,6 @@ export default async function BookingDetailPage({
               {booking.status !== "cancelled" && (
                 <form action="/api/bookings/update-status" method="POST">
                   <input type="hidden" name="booking_id" value={booking.id} />
-                  <input type="hidden" name="tenant_id" value={tenant.id} />
                   <input type="hidden" name="status" value="cancelled" />
                   <input
                     type="hidden"
@@ -347,7 +345,6 @@ export default async function BookingDetailPage({
 
               <form action="/api/bookings/delete" method="POST">
                 <input type="hidden" name="booking_id" value={booking.id} />
-                <input type="hidden" name="tenant_id" value={tenant.id} />
                 <Button
                   type="submit"
                   variant="danger"

@@ -52,7 +52,6 @@ interface Staff {
 
 export default function EditBookingForm({
   bookingId,
-  tenantId,
   services,
   staffList,
   initialServiceId,
@@ -63,7 +62,6 @@ export default function EditBookingForm({
   brand,
 }: {
   bookingId: string;
-  tenantId: string;
   services: Service[];
   staffList: Staff[];
   initialServiceId: string;
@@ -192,7 +190,6 @@ export default function EditBookingForm({
     try {
       const formData = new FormData();
       formData.append("booking_id", bookingId);
-      formData.append("tenant_id", tenantId);
       formData.append("service_id", serviceId);
       formData.append("staff_id", staffId);
       formData.append("date", date);

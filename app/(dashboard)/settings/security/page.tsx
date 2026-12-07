@@ -1,10 +1,8 @@
 import { Button } from "@/components/ds/Button";
 import { Card } from "@/components/ds/Card";
 import { Input } from "@/components/ds/Input";
-import { authOptions } from "@/lib/auth-options";
 import { getTenant } from "@/lib/tenant";
 import DeleteAccountSection from "@/components/settings/DeleteAccountSection";
-import { getServerSession } from "next-auth/next";
 import { notFound } from "next/navigation";
 
 export default async function SecurityPage({
@@ -17,7 +15,6 @@ export default async function SecurityPage({
   const brand = tenant.primary_color ?? 'var(--color-brand-600)';
 
   const qp = await searchParams;
-  const session = await getServerSession(authOptions);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-12">

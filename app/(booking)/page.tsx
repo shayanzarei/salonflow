@@ -553,6 +553,8 @@ export default async function BookingHomePage({
             <div className="relative min-h-0 w-full">
               <div className="flex min-h-[220px] h-[min(70vw,340px)] items-center justify-center overflow-hidden rounded-2xl bg-[#f3f0ed] sm:min-h-[280px] sm:h-[360px] md:h-[400px] lg:h-[420px]">
                 {tenant.hero_image_url ? (
+                  // Tenant-uploaded blob URL; next/image remote patterns vary per deploy.
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={tenant.hero_image_url}
                     alt={tenant.name}

@@ -25,10 +25,8 @@ export function ProfessionalCarousel({ images }: { images: CarouselImage[] }) {
   }, []);
 
   const maxIndex = Math.max(0, images.length - perView);
-  // Clamp when perView changes (e.g. resize past the current window).
-  useEffect(() => {
-    setIndex((i) => Math.min(i, Math.max(0, images.length - perView)));
-  }, [perView, images.length]);
+  // Clamp during render when perView / length shrink past the current index.
+  const safeIndex = Math.min(index, maxIndex);
 
   if (images.length === 0) return null;
 
@@ -40,7 +38,7 @@ export function ProfessionalCarousel({ images }: { images: CarouselImage[] }) {
       <div className="overflow-hidden">
         <div
           className="flex transition-transform duration-500 ease-out"
-          style={{ transform: `translateX(-${index * step}%)` }}
+          style={{ transform: `translateX(-${safeIndex * step}%)` }}
         >
           {images.map((img, i) => (
             <div
@@ -66,8 +64,8 @@ export function ProfessionalCarousel({ images }: { images: CarouselImage[] }) {
           <button
             type="button"
             aria-label="Previous"
-            onClick={() => setIndex((i) => Math.max(0, i - 1))}
-            disabled={index === 0}
+            onClick={() => setIndex(Math.max(0, safeIndex - 1))}
+            disabled={safeIndex === 0}
             className="absolute left-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-2xl text-[var(--pro-ink)] transition-opacity disabled:opacity-30 sm:-left-4"
           >
             ‹
@@ -75,8 +73,8 @@ export function ProfessionalCarousel({ images }: { images: CarouselImage[] }) {
           <button
             type="button"
             aria-label="Next"
-            onClick={() => setIndex((i) => Math.min(maxIndex, i + 1))}
-            disabled={index >= maxIndex}
+            onClick={() => setIndex(Math.min(maxIndex, safeIndex + 1))}
+            disabled={safeIndex >= maxIndex}
             className="absolute right-0 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-2xl text-[var(--pro-ink)] transition-opacity disabled:opacity-30 sm:-right-4"
           >
             ›
@@ -90,7 +88,7 @@ export function ProfessionalCarousel({ images }: { images: CarouselImage[] }) {
                 aria-label={`Go to slide ${p + 1}`}
                 onClick={() => setIndex(p)}
                 className="h-2 w-2 rounded-full transition-colors"
-                style={{ background: p === index ? "var(--pro-gold)" : "var(--pro-line)" }}
+                style={{ background: p === safeIndex ? "var(--pro-gold)" : "var(--pro-line)" }}
               />
             ))}
           </div>

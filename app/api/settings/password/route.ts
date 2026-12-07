@@ -1,14 +1,13 @@
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import pool from "@/lib/db";
-import { getTenant } from "@/lib/tenant";
 import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
   try {
-    const tenant = await getTenant();
-    if (!tenant) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const guard = await requireOwnerTenant();
+    if (guard.error) return guard.error;
+    const tenant = guard.tenant;
 
     const formData = await req.formData();
     const redirectTo =

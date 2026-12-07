@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/require-admin";
 import pool from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -18,6 +19,9 @@ const VALID_ROLES = new Set([
  * updates don't blank columns.
  */
 export async function POST(req: NextRequest) {
+  const guard = await requireAdmin();
+  if (guard.error) return guard.error;
+
   try {
     const formData = await req.formData();
     const tenantId = formData.get("tenant_id") as string;

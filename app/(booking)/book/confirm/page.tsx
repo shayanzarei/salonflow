@@ -280,7 +280,6 @@ export default async function ConfirmPage({
             </p>
 
             <BookingConfirmForm
-              tenantId={tenant.id}
               serviceId={service!}
               staffId={staff!}
               bookedAt={time}

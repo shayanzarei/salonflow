@@ -4,6 +4,7 @@ import { fillTemplate } from "@/lib/i18n/interpolate";
 import { getServerTranslations } from "@/lib/i18n/server";
 import { bookableServiceSql } from "@/lib/services/bookable";
 import { getTenant } from "@/lib/tenant";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export default async function ChooseServicePage() {
@@ -22,12 +23,12 @@ export default async function ChooseServicePage() {
     <div className="min-h-screen bg-ink-50">
       <div className="mx-auto max-w-[860px] px-4 py-8 sm:px-6 sm:py-10 md:py-12">
         {/* Back */}
-        <a
+        <Link
           href="/"
           className="mb-6 inline-flex min-h-10 items-center gap-1.5 text-sm text-ink-500 no-underline sm:mb-8"
         >
           {t.booking.backToWebsite}
-        </a>
+        </Link>
 
         {/* Progress */}
         <BookingProgress

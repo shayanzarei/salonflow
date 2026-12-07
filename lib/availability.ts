@@ -73,6 +73,14 @@ export async function computeSlots(input: {
   if (!serviceRes.rows[0]) return [];
   const durationMins: number = parseInt(serviceRes.rows[0].duration_mins);
 
+  // The staff member must belong to the same tenant as the service — never
+  // expose another salon's staff schedule through a forged staffId.
+  const staffRes = await pool.query(
+    `SELECT 1 FROM staff WHERE id = $1 AND tenant_id = $2`,
+    [staffId, tenantId]
+  );
+  if (!staffRes.rows[0]) return [];
+
   // ── 2. Day-of-week interpreted in the salon's zone, NOT the server's.
   const dayOfWeek = dayOfWeekInZone(date, salonZone); // 0=Sun … 6=Sat
 

@@ -34,6 +34,7 @@ export function ServiceImageField({
 
   return (
     <ImageUploadField
+      purpose="service"
       name={name}
       value={value}
       onChange={setValue}

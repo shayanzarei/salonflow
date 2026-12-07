@@ -129,7 +129,11 @@ export default function ReportsPage() {
   }, [dr.loadFailed, dr.genericError]);
 
   useEffect(() => {
-    void load();
+    // Defer so the initial setLoading(true) inside load() is not sync in the effect body.
+    const timer = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [load]);
 
   async function finalize(bookingId: string, outcome: "completed" | "no_show") {

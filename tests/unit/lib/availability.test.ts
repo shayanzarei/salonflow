@@ -40,11 +40,12 @@ beforeEach(() => {
  *
  *   1. tenant timezone:   `SELECT iana_timezone FROM tenants WHERE id = $1`
  *   2. service duration:  `SELECT duration_mins FROM services ...`
- *   3. staff hours:       `SELECT start_time, end_time, is_working FROM staff_working_hours ...`
- *   3b. (maybe) any-hours fallback: `SELECT COUNT(*) FROM staff_working_hours WHERE staff_id = $1`
- *   4. salon hours:       `SELECT start_time, end_time, is_working FROM salon_working_hours ...`
- *   4b. (maybe) any-salon-hours fallback: `SELECT COUNT(*) FROM salon_working_hours WHERE tenant_id = $1`
- *   5. existing bookings: `SELECT b.booking_start_utc, b.booking_end_utc FROM bookings ...`
+ *   3. staff ownership:   `SELECT 1 FROM staff WHERE id = $1 AND tenant_id = $2`
+ *   4. staff hours:       `SELECT start_time, end_time, is_working FROM staff_working_hours ...`
+ *   4b. (maybe) any-hours fallback: `SELECT COUNT(*) FROM staff_working_hours WHERE staff_id = $1`
+ *   5. salon hours:       `SELECT start_time, end_time, is_working FROM salon_working_hours ...`
+ *   5b. (maybe) any-salon-hours fallback: `SELECT COUNT(*) FROM salon_working_hours WHERE tenant_id = $1`
+ *   6. existing bookings: `SELECT b.booking_start_utc, b.booking_end_utc FROM bookings ...`
  *
  * The number of responses depends on the path taken (steps 3b and 4b only
  * fire when their preceding query returned no rows). Each test specifies
@@ -68,6 +69,7 @@ describe("computeSlots — basic happy path", () => {
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       // 2. service duration: 30 minutes
       { rows: [{ duration_mins: 30 }] },
+      { rows: [{}] }, // staff belongs to tenant
       // 3. staff working hours: 10:00–12:00 on day-of-week 1 (Monday)
       {
         rows: [
@@ -101,6 +103,7 @@ describe("computeSlots — basic happy path", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "14:00:00", end_time: "15:00:00", is_working: true },
@@ -128,6 +131,7 @@ describe("computeSlots — basic happy path", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "10:00:00", end_time: "20:00:00", is_working: true },
@@ -168,6 +172,7 @@ describe("computeSlots — service / hours configuration", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       { rows: [] }, // no row for this day-of-week
       { rows: [{ count: "0" }] }, // any-hours fallback: count = 0 → use default
       // No salon-hours row either — also falls back.
@@ -186,6 +191,7 @@ describe("computeSlots — service / hours configuration", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       { rows: [] }, // no row for this day
       { rows: [{ count: "5" }] } // staff has hours configured but not for today → []
     );
@@ -197,6 +203,7 @@ describe("computeSlots — service / hours configuration", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "10:00:00", end_time: "18:00:00", is_working: true },
@@ -220,6 +227,7 @@ describe("computeSlots — service / hours configuration", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "09:00:00", end_time: "18:00:00", is_working: true },
@@ -238,6 +246,7 @@ describe("computeSlots — intersection of staff and salon hours", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "09:00:00", end_time: "18:00:00", is_working: true },
@@ -263,6 +272,7 @@ describe("computeSlots — intersection of staff and salon hours", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "09:00:00", end_time: "12:00:00", is_working: true },
@@ -285,6 +295,7 @@ describe("computeSlots — existing bookings mark slots booked", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "10:00:00", end_time: "13:00:00", is_working: true },
@@ -321,6 +332,7 @@ describe("computeSlots — existing bookings mark slots booked", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "10:00:00", end_time: "13:00:00", is_working: true },
@@ -353,6 +365,7 @@ describe("computeSlots — existing bookings mark slots booked", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "10:00:00", end_time: "12:00:00", is_working: true },
@@ -381,6 +394,7 @@ describe("computeSlots — slot durations and edges", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 90 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           // 10:00–13:00 leaves room for two 90-min slots: 10:00 and 11:30.
@@ -403,6 +417,7 @@ describe("computeSlots — slot durations and edges", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Europe/Amsterdam" }] },
       { rows: [{ duration_mins: 15 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "10:00:00", end_time: "11:00:00", is_working: true },
@@ -431,6 +446,7 @@ describe("computeSlots — invalid/missing tenant timezone", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "" }] }, // empty
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "14:00:00", end_time: "15:00:00", is_working: true },
@@ -453,6 +469,7 @@ describe("computeSlots — invalid/missing tenant timezone", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "Mars/Olympus" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "14:00:00", end_time: "15:00:00", is_working: true },
@@ -476,6 +493,7 @@ describe("computeSlots — timezones other than Amsterdam", () => {
     scriptQueries(
       { rows: [{ iana_timezone: "America/New_York" }] },
       { rows: [{ duration_mins: 60 }] },
+      { rows: [{}] }, // staff belongs to tenant
       {
         rows: [
           { start_time: "14:00:00", end_time: "15:00:00", is_working: true },

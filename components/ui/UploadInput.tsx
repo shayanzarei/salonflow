@@ -5,7 +5,10 @@
  * Renders an image upload widget + a hidden <input name={name}> whose value
  * is the resulting blob URL, so it participates in normal form submission.
  */
-import { ImageUploadField } from "@/components/ui/ImageUploadField";
+import {
+  ImageUploadField,
+  type ImageUploadPurpose,
+} from "@/components/ui/ImageUploadField";
 import { useState } from "react";
 
 interface UploadInputProps {
@@ -18,6 +21,8 @@ interface UploadInputProps {
   /** Small hint below the dropzone */
   hint?: string;
   className?: string;
+  uploadUrl?: string;
+  purpose?: ImageUploadPurpose;
 }
 
 export function UploadInput({
@@ -26,6 +31,8 @@ export function UploadInput({
   label,
   hint,
   className,
+  uploadUrl,
+  purpose,
 }: UploadInputProps) {
   const [url, setUrl] = useState(defaultValue);
 
@@ -38,6 +45,8 @@ export function UploadInput({
         onChange={setUrl}
         hint={hint}
         className={className}
+        uploadUrl={uploadUrl}
+        purpose={purpose}
       />
     </>
   );

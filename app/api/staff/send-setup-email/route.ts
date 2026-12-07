@@ -1,7 +1,7 @@
 import { passwordResetEmail } from "@/lib/emails/password-reset";
 import { sendEmail } from "@/lib/emails/send";
 import pool from "@/lib/db";
-import { requireOwner } from "@/lib/require-owner";
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -16,17 +16,16 @@ function buildStaffInviteUrl(request: NextRequest, token: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const guard = await requireOwner();
+  const guard = await requireOwnerTenant();
   if (guard.error) return guard.error;
 
   const body = (await request.json()) as {
     staffId?: string;
-    tenantId?: string;
   };
   const staffId = body.staffId?.trim();
-  const tenantId = body.tenantId?.trim();
+  const tenantId = guard.tenant.id;
 
-  if (!staffId || !tenantId || tenantId !== guard.session.tenantId) {
+  if (!staffId) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 

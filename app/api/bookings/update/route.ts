@@ -1,3 +1,4 @@
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import {
   findConflictingBooking,
   isExclusionViolation,
@@ -35,22 +36,37 @@ import { NextRequest, NextResponse } from "next/server";
  *   • `booked_at` is mirrored by the migration trigger; we still set it
  *     explicitly for older code paths that haven't migrated yet.
  */
+const ALLOWED_BOOKING_STATUSES = new Set([
+  "confirmed",
+  "pending",
+  "cancelled",
+  "completed",
+  "no_show",
+]);
+
 export async function POST(req: NextRequest) {
+  const guard = await requireOwnerTenant();
+  if (guard.error) return guard.error;
+  const tenant = guard.tenant;
+  const tenant_id = tenant.id;
+
   try {
     const formData = await req.formData();
     const booking_id = formData.get("booking_id") as string;
-    const tenant_id = formData.get("tenant_id") as string;
     const service_id = formData.get("service_id") as string;
     const staff_id = formData.get("staff_id") as string;
     const date = formData.get("date") as string;
     const time = formData.get("time") as string;
     const status = formData.get("status") as string;
 
-    if (!booking_id || !tenant_id || !service_id || !staff_id || !date || !time || !status) {
+    if (!booking_id || !service_id || !staff_id || !date || !time || !status) {
       return NextResponse.json(
         { error: "Missing required fields." },
         { status: 400 }
       );
+    }
+    if (!ALLOWED_BOOKING_STATUSES.has(status)) {
+      return NextResponse.json({ error: "Invalid booking status." }, { status: 400 });
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return NextResponse.json({ error: "Invalid date format." }, { status: 400 });
@@ -61,8 +77,7 @@ export async function POST(req: NextRequest) {
 
     // Resolve the salon's zone + capture the *previous* booking state so we can
     // diff what changed and email the client a "what changed" summary.
-    const [tenantRes, prevRes] = await Promise.all([
-      pool.query(`SELECT * FROM tenants WHERE id = $1`, [tenant_id]),
+    const [prevRes] = await Promise.all([
       pool.query(
         `SELECT
            b.id,
@@ -85,9 +100,8 @@ export async function POST(req: NextRequest) {
       ),
     ]);
 
-    const tenant = tenantRes.rows[0];
     const previous = prevRes.rows[0];
-    if (!tenant || !previous) {
+    if (!previous) {
       return NextResponse.json({ error: "Booking not found." }, { status: 404 });
     }
 

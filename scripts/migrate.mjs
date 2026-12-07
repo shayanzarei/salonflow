@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+/**
+ * Apply SQL migrations in db/migrations/public/ in lexical order.
+ *
+ * Usage:
+ *   DATABASE_URL=postgresql://… npm run db:migrate
+ *
+ * Tracks applied files in public.schema_migrations (name, applied_at).
+ * Skips already-applied files. Exits non-zero on failure.
+ */
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import pg from "pg";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const MIGRATIONS_DIR = path.resolve(__dirname, "../db/migrations/public");
+
+async function main() {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    console.error(
+      "DATABASE_URL is unset. Source it from .env.local or your shell before running."
+    );
+    process.exit(1);
+  }
+
+  const client = new pg.Client({ connectionString: databaseUrl });
+  await client.connect();
+
+  try {
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS schema_migrations (
+        name       TEXT PRIMARY KEY,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+
+    const entries = await readdir(MIGRATIONS_DIR);
+    const files = entries
+      .filter((name) => name.endsWith(".sql"))
+      .sort((a, b) => a.localeCompare(b));
+
+    if (files.length === 0) {
+      console.log("No .sql migrations found.");
+      return;
+    }
+
+    const { rows: appliedRows } = await client.query(
+      `SELECT name FROM schema_migrations`
+    );
+    const applied = new Set(appliedRows.map((row) => row.name));
+
+    let ran = 0;
+    let skipped = 0;
+
+    for (const name of files) {
+      if (applied.has(name)) {
+        console.log(`skip  ${name}`);
+        skipped += 1;
+        continue;
+      }
+
+      const sql = await readFile(path.join(MIGRATIONS_DIR, name), "utf8");
+      console.log(`apply ${name}`);
+
+      try {
+        // Do not wrap in an outer transaction: several migrations already
+        // contain their own BEGIN/COMMIT (e.g. 016, 017).
+        await client.query(sql);
+        await client.query(
+          `INSERT INTO schema_migrations (name) VALUES ($1)`,
+          [name]
+        );
+        ran += 1;
+      } catch (err) {
+        console.error(`Failed on ${name}:`, err.message ?? err);
+        process.exitCode = 1;
+        return;
+      }
+    }
+
+    console.log(`Done. applied=${ran} skipped=${skipped}`);
+  } finally {
+    await client.end();
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

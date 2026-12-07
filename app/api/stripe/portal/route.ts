@@ -1,23 +1,18 @@
+import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import { getStripeClient } from "@/lib/stripe";
-import { getTenant } from "@/lib/tenant";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
  * POST /api/stripe/portal
  *
- * Creates a Stripe Billing Portal session for the current tenant so they can
- * manage their subscription (upgrade, downgrade, cancel, update payment method)
- * without us building that UI.
- *
- * Returns { url } — the caller should redirect to it.
+ * Creates a Stripe Billing Portal session for the signed-in owner tenant only.
  */
 export async function POST(request: NextRequest) {
   try {
-    const tenant = await getTenant();
-    if (!tenant) {
-      return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
-    }
+    const guard = await requireOwnerTenant();
+    if (guard.error) return guard.error;
 
+    const tenant = guard.tenant;
     if (!tenant.stripe_customer_id) {
       return NextResponse.json(
         { error: "No billing account found. Please subscribe first." },

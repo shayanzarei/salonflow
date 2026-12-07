@@ -57,6 +57,10 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 
 ## P1
 
+### BW-16: Public site default copy assumes a beauty salon — FIXED (2026-12-07)
+- No business-type field on tenants, so one neutral set is used for every practice (en + nl via the locale cookie).
+- Verified: `studio-test-almere.localhost:3000` (empty template fields) shows “Book an appointment” in en and “Maak een afspraak” / “Diensten” / “Klaar om te boeken?” with `NEXT_LOCALE=nl`. Page text has no “Premium Beauty”, luxury treatments, or “Expert Stylists”.
+
 ### BW-09: Customers and owners in the Netherlands get English
 - The public salon homepage is always English, even with `NEXT_LOCALE=nl` ("Premium Beauty Experience", "Book online in Almere").
 - The booking flow has Dutch strings but only via cookie. The default is English and there is no switch on the public site.

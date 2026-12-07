@@ -7,6 +7,7 @@ import { Input, Textarea } from "@/components/ds/Input";
 import { PHONE_INPUT_PATTERN } from "@/lib/phone";
 import { ImageUploadField } from "@/components/ui/ImageUploadField";
 import Link from "next/link";
+import { useLocale } from "@/lib/i18n/context";
 import { useEffect, useState } from "react";
 
 interface Tenant {
@@ -35,6 +36,7 @@ export function SettingsProfileForm({
   redirectTo?: string;
   errorCode?: string;
 }) {
+  const { t } = useLocale();
   const brand = tenant.primary_color ?? "#7C3AED";
   const [previewColor, setPreviewColor] = useState(brand);
   const [logoUrl, setLogoUrl] = useState(tenant.logo_url ?? "");
@@ -116,7 +118,7 @@ export function SettingsProfileForm({
             label="Tagline"
             helperText="A short sentence that describes your business. It is shown near your salon name on the public booking site."
             defaultValue={tenant.tagline ?? ""}
-            placeholder="Where beauty meets craft"
+            placeholder={t.website.publicTaglinePlaceholder}
           />
 
           <Textarea

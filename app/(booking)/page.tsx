@@ -11,7 +11,7 @@ import { computeSlots } from "@/lib/availability";
 import pool from "@/lib/db";
 import { bookableServiceSql } from "@/lib/services/bookable";
 import { getGoogleMapsSearchUrl } from "@/lib/maps";
-import { getServerLocale } from "@/lib/i18n/server";
+import { getServerLocale, getServerTranslations } from "@/lib/i18n/server";
 import { mergeProfessionalContent } from "@/lib/professional-template";
 import { canAccessPublicWebsite, getTenant } from "@/lib/tenant";
 import { normalizeWebsiteTemplate } from "@/lib/website-templates";
@@ -227,6 +227,8 @@ export default async function BookingHomePage({
   }
 
   const qp = await searchParams;
+  const { t } = await getServerTranslations();
+  const copy = t.website;
   const tenant = await getTenant();
   if (!tenant) notFound();
 
@@ -475,7 +477,7 @@ export default async function BookingHomePage({
                   className="text-xs font-medium"
                   style={{ color: brand }}
                 >
-                  {tenant.tpl_hero_eyebrow ?? "Premium Beauty Experience"}
+                  {tenant.tpl_hero_eyebrow ?? copy.publicHeroEyebrow}
                 </span>
               </div>
               <h1 className="mb-4 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-[#0f0f0f] sm:mb-5 sm:text-5xl md:text-[52px] lg:text-[56px]">
@@ -483,15 +485,15 @@ export default async function BookingHomePage({
                   tenant.tagline
                 ) : (
                   <>
-                    Elevate your
+                    {copy.publicHeroTitleLead}
                     <br />
-                    <span style={{ color: brand }}>natural beauty</span>
+                    <span style={{ color: brand }}>{copy.publicHeroTitleAccent}</span>
                   </>
                 )}
               </h1>
               <p className="mb-8 max-w-xl text-[15px] leading-relaxed text-ink-500 sm:mb-9 sm:text-base">
                 {tenant.tpl_hero_description ??
-                  "Experience luxury treatments tailored to your unique style. Book your appointment seamlessly and discover the ultimate salon experience."}
+                  copy.publicHeroBody}
               </p>
               <div className="mb-9 flex w-full max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:gap-3">
                 <a
@@ -616,7 +618,7 @@ export default async function BookingHomePage({
             ? { value: avgRating.toFixed(1), label: "Average Rating" }
             : null,
           staffList.length > 0
-            ? { value: `${staffList.length}`, label: "Expert Stylists" }
+            ? { value: `${staffList.length}`, label: copy.publicTeamStat }
             : null,
         ].filter(Boolean) as { value: string; label: string }[];
         if (stats.length === 0) return null;
@@ -673,11 +675,11 @@ export default async function BookingHomePage({
                   Our Services
                 </p>
                 <h2 className="text-balance text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl lg:text-[40px] lg:leading-tight">
-                  {tenant.tpl_services_title ?? "Signature Services"}
+                  {tenant.tpl_services_title ?? copy.publicServicesTitle}
                 </h2>
                 <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-500 sm:text-[15px]">
                   {tenant.tpl_services_description ??
-                    "Tailored treatments designed to enhance your natural beauty and provide ultimate relaxation."}
+                    copy.publicServicesBody}
                 </p>
               </div>
               <a
@@ -1009,11 +1011,11 @@ export default async function BookingHomePage({
               style={{ background: brand }}
             >
               <h2 className="mb-3 text-balance text-2xl font-bold text-white sm:mb-4 sm:text-3xl md:text-4xl lg:text-[40px]">
-                {tenant.tpl_cta_title ?? "Ready for your transformation?"}
+                {tenant.tpl_cta_title ?? copy.publicCtaTitle}
               </h2>
               <p className="mx-auto mb-8 max-w-2xl text-[15px] leading-relaxed text-white/80 sm:mb-9 sm:text-base">
                 {tenant.tpl_cta_description ??
-                  "Book your appointment today and let our expert team enhance your natural beauty in our luxurious, relaxing environment."}
+                  copy.publicCtaBody}
               </p>
 
               <a
@@ -1064,7 +1066,7 @@ export default async function BookingHomePage({
               </div>
               <p className="max-w-xs text-sm leading-relaxed text-ink-500">
                 {tenant.tpl_footer_about ??
-                  "Your premium destination for luxury beauty treatments. Experience the perfect blend of expertise and relaxation."}
+                  copy.publicFooterAbout}
               </p>
               {/* Social links */}
               {(tenant.social_instagram || tenant.social_facebook || tenant.social_tiktok || tenant.social_youtube) && (

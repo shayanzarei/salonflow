@@ -49,6 +49,18 @@ export type WebsiteSection = {
   finalDemo: string;
   finalMeta: string;
   stickyCta: string;
+  /** Fallback public-site copy when a tenant has not written their own. */
+  publicHeroEyebrow: string;
+  publicHeroTitleLead: string;
+  publicHeroTitleAccent: string;
+  publicHeroBody: string;
+  publicServicesTitle: string;
+  publicServicesBody: string;
+  publicCtaTitle: string;
+  publicCtaBody: string;
+  publicFooterAbout: string;
+  publicTaglinePlaceholder: string;
+  publicTeamStat: string;
 };
 
 export const websiteEn: WebsiteSection = {
@@ -116,6 +128,20 @@ export const websiteEn: WebsiteSection = {
   finalMeta:
     "14-day free trial • No credit card required • Personal setup help included.",
   stickyCta: "Get My Setup",
+  publicHeroEyebrow: "Book an appointment",
+  publicHeroTitleLead: "Book your next",
+  publicHeroTitleAccent: "appointment",
+  publicHeroBody:
+    "See available times and book online. You'll get a confirmation and a reminder before your appointment.",
+  publicServicesTitle: "Services",
+  publicServicesBody: "Choose a service and book a time that works for you.",
+  publicCtaTitle: "Ready to book?",
+  publicCtaBody:
+    "Pick a time online. We'll confirm the appointment and remind you before it starts.",
+  publicFooterAbout:
+    "Appointments, reminders, and a simple way for clients to book online.",
+  publicTaglinePlaceholder: "What you help people with",
+  publicTeamStat: "Team",
 };
 
 export const websiteNl: WebsiteSection = {
@@ -183,4 +209,18 @@ export const websiteNl: WebsiteSection = {
   finalMeta:
     "14 dagen gratis • Geen creditcard nodig • Inclusief persoonlijke setup hulp.",
   stickyCta: "Start mijn setup",
+  publicHeroEyebrow: "Maak een afspraak",
+  publicHeroTitleLead: "Boek je volgende",
+  publicHeroTitleAccent: "afspraak",
+  publicHeroBody:
+    "Bekijk vrije tijden en boek online. Je krijgt een bevestiging en een herinnering voor je afspraak.",
+  publicServicesTitle: "Diensten",
+  publicServicesBody: "Kies een dienst en boek een tijd die jou uitkomt.",
+  publicCtaTitle: "Klaar om te boeken?",
+  publicCtaBody:
+    "Kies online een tijd. We bevestigen de afspraak en herinneren je voordat die begint.",
+  publicFooterAbout:
+    "Afspraken, herinneringen, en een eenvoudige manier voor klanten om online te boeken.",
+  publicTaglinePlaceholder: "Waarmee je mensen helpt",
+  publicTeamStat: "Team",
 };

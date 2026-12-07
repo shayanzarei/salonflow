@@ -82,6 +82,51 @@ export function canAccessPublicWebsite(
   return hasBillingEntitlement(tenant, now, opts);
 }
 
+/**
+ * Single UI/billing access state (BW-03).
+ * Prefer this over ad-hoc trial/beta/paid banners.
+ */
+export type AccessState =
+  | { kind: "suspended" }
+  | { kind: "paid" }
+  | { kind: "beta" }
+  | { kind: "trial"; daysLeft: number }
+  | { kind: "expired" };
+
+export function resolveAccessState(
+  tenant: BillingEntitlementTenant,
+  now: Date = new Date(),
+  opts?: { betaMode?: boolean }
+): AccessState {
+  if (tenant.tenant_status === "suspended") {
+    return { kind: "suspended" };
+  }
+
+  const hasPaidSub = Boolean(tenant.stripe_subscription_id?.trim());
+  if (tenant.tenant_status === "active" && hasPaidSub) {
+    return { kind: "paid" };
+  }
+
+  const betaMode = opts?.betaMode ?? isBetaModeEnabled();
+  // Approved + beta wins over a remaining trial countdown (no "X days left").
+  if (hasBetaAccess(tenant, betaMode)) {
+    return { kind: "beta" };
+  }
+
+  if (tenant.tenant_status === "trial" && tenant.trial_ends_at) {
+    const endsAt = new Date(tenant.trial_ends_at).getTime();
+    if (!Number.isNaN(endsAt) && endsAt > now.getTime()) {
+      const daysLeft = Math.max(
+        1,
+        Math.ceil((endsAt - now.getTime()) / (1000 * 60 * 60 * 24))
+      );
+      return { kind: "trial", daysLeft };
+    }
+  }
+
+  return { kind: "expired" };
+}
+
 /** Minimum remaining trial length granted on website approval (BILL-01). */
 export const APPROVAL_MIN_TRIAL_DAYS = 14;
 

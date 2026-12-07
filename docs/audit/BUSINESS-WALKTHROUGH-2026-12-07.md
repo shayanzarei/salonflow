@@ -19,10 +19,8 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 ### BW-02: During private beta, a trial ending locks a business out with no way to pay — FIXED (2026-12-07)
 - Verified: approved + `trial_ends_at` past → public 200 + owner `/dashboard`; unapproved expired → `/settings/billing?expired=1`; admin list shows "Beta access"; entitlement helper tests cover beta on/off.
 
-### BW-03: Billing page shows contradictory states at once
-- Approved trial owner: "You're on the private beta, free" + "Your free trial has ended" + "14 days left in your free trial", all on one screen.
-- Seeded owner: "SOLO PLAN · TRIAL" + "Subscription active — manage renewals" + "25 days left (full Hub access)" + "private beta free". Clicking another plan does nothing visible.
-- Fix: one status block derived from one source (beta / trial with N days / paid / expired), and plan buttons that either work or are disabled with a reason.
+### BW-03: Billing page shows contradictory states at once — FIXED (2026-12-07)
+- Verified: `resolveAccessState` drives one billing banner; approved beta shows only beta (no trial/expired); unapproved trial shows days left; plan cards disabled with “Paid plans open after the beta”; approved beta dashboard has no trial banner. Screenshots `tmp/bill01-artifacts/bw03-*.png`.
 
 ### BW-04: Claims the product or company cannot back up
 | Claim | Where |

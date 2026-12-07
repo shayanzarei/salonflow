@@ -5,17 +5,18 @@ import {
   hasBetaAccess,
   hasBillingEntitlement,
   isBetaModeEnabled,
+  resolveAccessState,
 } from "@/lib/tenant-access";
 
 describe("isBetaModeEnabled", () => {
   it("is on unless BETA_MODE is explicitly false", () => {
-    expect(isBetaModeEnabled({} as NodeJS.ProcessEnv)).toBe(true);
-    expect(isBetaModeEnabled({ BETA_MODE: "true" } as NodeJS.ProcessEnv)).toBe(
-      true
-    );
-    expect(isBetaModeEnabled({ BETA_MODE: "false" } as NodeJS.ProcessEnv)).toBe(
-      false
-    );
+    expect(isBetaModeEnabled({} as unknown as NodeJS.ProcessEnv)).toBe(true);
+    expect(
+      isBetaModeEnabled({ BETA_MODE: "true" } as unknown as NodeJS.ProcessEnv)
+    ).toBe(true);
+    expect(
+      isBetaModeEnabled({ BETA_MODE: "false" } as unknown as NodeJS.ProcessEnv)
+    ).toBe(false);
   });
 });
 
@@ -202,6 +203,70 @@ describe("canAccessPublicWebsite (BILL-01)", () => {
     expect(
       canAccessPublicWebsite(paying, now, { betaMode: false })
     ).toBe(true);
+  });
+});
+
+describe("resolveAccessState (BW-03)", () => {
+  const now = new Date("2026-06-01T12:00:00Z");
+
+  it("returns beta for approved tenants while beta is on", () => {
+    expect(
+      resolveAccessState(
+        {
+          tenant_status: "trial",
+          trial_ends_at: "2026-06-20T12:00:00Z",
+          website_status: "published",
+          stripe_subscription_id: null,
+        },
+        now,
+        { betaMode: true }
+      )
+    ).toEqual({ kind: "beta" });
+  });
+
+  it("returns trial with days for unapproved tenants", () => {
+    expect(
+      resolveAccessState(
+        {
+          tenant_status: "trial",
+          trial_ends_at: "2026-06-11T12:00:00Z",
+          website_status: "draft",
+          stripe_subscription_id: null,
+        },
+        now,
+        { betaMode: true }
+      )
+    ).toEqual({ kind: "trial", daysLeft: 10 });
+  });
+
+  it("returns paid when active with subscription", () => {
+    expect(
+      resolveAccessState(
+        {
+          tenant_status: "active",
+          trial_ends_at: null,
+          website_status: "published",
+          stripe_subscription_id: "sub_x",
+        },
+        now,
+        { betaMode: false }
+      )
+    ).toEqual({ kind: "paid" });
+  });
+
+  it("returns expired when trial ended and not beta-approved", () => {
+    expect(
+      resolveAccessState(
+        {
+          tenant_status: "trial",
+          trial_ends_at: "2026-05-01T12:00:00Z",
+          website_status: "draft",
+          stripe_subscription_id: null,
+        },
+        now,
+        { betaMode: true }
+      )
+    ).toEqual({ kind: "expired" });
   });
 });
 

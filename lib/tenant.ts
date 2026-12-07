@@ -79,4 +79,6 @@ export {
   hasBetaAccess,
   hasBillingEntitlement,
   isBetaModeEnabled,
+  resolveAccessState,
 } from "@/lib/tenant-access";
+export type { AccessState } from "@/lib/tenant-access";

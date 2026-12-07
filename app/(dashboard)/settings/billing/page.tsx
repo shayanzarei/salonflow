@@ -9,6 +9,7 @@ import {
   TH,
   THeadRow,
 } from "@/components/ds/Table";
+import { resolveAccessState, type AccessState } from "@/lib/tenant-access";
 
 type Plan = "solo" | "hub" | "agency";
 type BillingCycle = "monthly" | "annual";
@@ -16,6 +17,7 @@ type BillingCycle = "monthly" | "annual";
 type TenantBilling = {
   plan_tier: Plan;
   tenant_status: "trial" | "active" | "suspended";
+  website_status: "draft" | "pending_approval" | "published" | null;
   trial_ends_at: string | null;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
@@ -109,12 +111,6 @@ function formatDate(iso: string) {
   });
 }
 
-function daysLeft(dateStr: string | null) {
-  if (!dateStr) return 0;
-  const diff = new Date(dateStr).getTime() - Date.now();
-  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
-}
-
 function eventLabel(event_type: string) {
   if (event_type === "checkout.session.completed")
     return "Subscription started";
@@ -147,19 +143,8 @@ export default function BillingPage() {
   const [selectedCycle, setSelectedCycle] = useState<BillingCycle>("monthly");
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
 
-  // Beta mode: keep the cards visible (so users see the planned plans) but
-  // disable the upgrade/portal buttons. The /api/stripe/checkout route is
-  // also gated server-side. Set NEXT_PUBLIC_BETA_MODE="false" to open paid
-  // plans once the legal entity is registered.
+  // Client mirror of isBetaModeEnabled(): beta on unless explicitly "false".
   const isBetaMode = process.env.NEXT_PUBLIC_BETA_MODE !== "false";
-
-  // Read URL params for expired/suspended banners
-  const params =
-    typeof window !== "undefined"
-      ? new URLSearchParams(window.location.search)
-      : null;
-  const isExpired = params?.get("expired") === "1";
-  const isSuspended = params?.get("suspended") === "1";
 
   useEffect(() => {
     async function load() {
@@ -176,8 +161,8 @@ export default function BillingPage() {
     load();
   }, []);
 
-  async function handleUpgrade() {
-    if (!selectedPlan) return;
+  async function handleUpgrade(access: AccessState) {
+    if (!selectedPlan || isBetaMode) return;
     setUpgrading(true);
     try {
       const res = await fetch("/api/stripe/checkout", {
@@ -187,9 +172,8 @@ export default function BillingPage() {
           plan: selectedPlan,
           billingCycle: selectedCycle,
           email: undefined,
-          // Pass trial end so Stripe won't charge until the trial period finishes.
           trialEndsAt:
-            isTrialing && trialDays > 0 ? tenant?.trial_ends_at : undefined,
+            access.kind === "trial" ? tenant?.trial_ends_at : undefined,
         }),
       });
       const data = await res.json();
@@ -222,16 +206,22 @@ export default function BillingPage() {
 
   if (!tenant) return null;
 
-  const brand = tenant.primary_color ?? 'var(--color-brand-600)';
+  const brand = tenant.primary_color ?? "var(--color-brand-600)";
   const plan = tenant.plan_tier;
   const meta = PLAN_META[plan];
-  const trialDays = daysLeft(tenant.trial_ends_at);
-  const hasActiveTrialWindow = trialDays > 0 && Boolean(tenant.trial_ends_at);
-  const isTrialing = tenant.tenant_status === "trial" || hasActiveTrialWindow;
-  const isActive =
-    tenant.tenant_status === "active" && !!tenant.stripe_subscription_id;
-  const isSuspendedStatus = tenant.tenant_status === "suspended";
-  const trialUrgent = trialDays <= 3;
+  const access = resolveAccessState(
+    {
+      tenant_status: tenant.tenant_status,
+      trial_ends_at: tenant.trial_ends_at,
+      stripe_subscription_id: tenant.stripe_subscription_id,
+      website_status: tenant.website_status,
+    },
+    new Date(),
+    { betaMode: isBetaMode }
+  );
+  const isPaid = access.kind === "paid";
+  const trialDays = access.kind === "trial" ? access.daysLeft : 0;
+  const trialUrgent = access.kind === "trial" && access.daysLeft <= 3;
 
   const availableUpgrades = UPGRADE_ORDER.filter(
     (p) => UPGRADE_ORDER.indexOf(p) > UPGRADE_ORDER.indexOf(plan)
@@ -239,6 +229,17 @@ export default function BillingPage() {
   const availableDowngrades = UPGRADE_ORDER.filter(
     (p) => UPGRADE_ORDER.indexOf(p) < UPGRADE_ORDER.indexOf(plan)
   );
+
+  const statusBadgeLabel =
+    access.kind === "beta"
+      ? "Beta"
+      : access.kind === "trial"
+        ? "Trial"
+        : access.kind === "paid"
+          ? "Active"
+          : access.kind === "suspended"
+            ? "Suspended"
+            : "Expired";
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-12">
@@ -249,87 +250,70 @@ export default function BillingPage() {
         </p>
       </div>
 
-      {/* Private-beta banner — replaces upgrade prompts during the pre-incorporation window. */}
-      {isBetaMode && (
-        <div className="rounded-xl border border-violet-200 bg-violet-50 px-5 py-4 flex items-start gap-3">
-          <span className="text-violet-500 text-lg">🚀</span>
-          <div>
-            <p className="font-semibold text-violet-900">
-              You&apos;re on the SoloHub private beta
-            </p>
-            <p className="text-sm text-violet-800 mt-0.5">
-              Paid plans aren&apos;t open yet. Keep using everything for free —
-              we&apos;ll email you ahead of time before billing starts.
-            </p>
-          </div>
+      {/* Single status block (BW-03) */}
+      {access.kind === "beta" ? (
+        <div className="rounded-xl border border-violet-200 bg-violet-50 px-5 py-4">
+          <p className="font-semibold text-violet-900">
+            You&apos;re on the SoloHub private beta — free while beta is open
+          </p>
+          <p className="mt-0.5 text-sm text-violet-800">
+            Paid plans open after the beta. We&apos;ll email you before billing
+            starts. No action needed.
+          </p>
         </div>
-      )}
-
-      {/* Trial expired banner */}
-      {(isExpired || (isTrialing && trialDays === 0)) && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 flex items-start gap-3">
-          <span className="text-red-500 text-lg">⚠️</span>
-          <div>
-            <p className="font-semibold text-red-800">
-              Your free trial has ended
-            </p>
-            <p className="text-sm text-red-700 mt-0.5">
-              Choose a plan below to keep access to your account.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Suspended banner */}
-      {(isSuspended || isSuspendedStatus) && (
-        <div className="rounded-xl border border-orange-200 bg-orange-50 px-5 py-4 flex items-start gap-3">
-          <span className="text-orange-500 text-lg">🔒</span>
-          <div>
-            <p className="font-semibold text-orange-800">
-              Your account is suspended
-            </p>
-            <p className="text-sm text-orange-700 mt-0.5">
-              Please update your payment method to restore access.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Trial countdown */}
-      {isTrialing && trialDays > 0 && (
+      ) : null}
+      {access.kind === "trial" ? (
         <div
-          className="rounded-xl border px-5 py-4 flex items-center justify-between gap-3"
+          className="rounded-xl border px-5 py-4"
           style={{
             borderColor: trialUrgent ? "#FED7AA" : "#A7F3D0",
             backgroundColor: trialUrgent ? "#FFF7ED" : "#ECFDF5",
           }}
         >
-          <div className="flex items-center gap-3">
-            <span className="text-xl">{trialUrgent ? "⏰" : "🎉"}</span>
-            <div>
-              <p
-                className="font-semibold"
-                style={{ color: trialUrgent ? "#9A3412" : "#065F46" }}
-              >
-                {trialDays === 1
-                  ? "Last day of your free trial"
-                  : `${trialDays} days left in your free trial`}
-              </p>
-              <p
-                className="text-sm mt-0.5"
-                style={{ color: trialUrgent ? "#C2410C" : "#047857" }}
-              >
-                You have full Hub access until your trial ends.
-              </p>
-            </div>
-          </div>
-          {trialUrgent && (
-            <span className="shrink-0 inline-flex items-center rounded-full bg-orange-100 border border-orange-300 px-3 py-1 text-xs font-bold text-orange-800">
-              Expires soon
-            </span>
-          )}
+          <p
+            className="font-semibold"
+            style={{ color: trialUrgent ? "#9A3412" : "#065F46" }}
+          >
+            {trialDays === 1
+              ? "Last day of your free trial"
+              : `${trialDays} days left in your free trial`}
+          </p>
+          <p
+            className="mt-0.5 text-sm"
+            style={{ color: trialUrgent ? "#C2410C" : "#047857" }}
+          >
+            You have full access until your trial ends.
+          </p>
         </div>
-      )}
+      ) : null}
+      {access.kind === "paid" ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4">
+          <p className="font-semibold text-emerald-900">
+            Paid subscription active
+          </p>
+          <p className="mt-0.5 text-sm text-emerald-800">
+            Manage renewals and payment method below.
+          </p>
+        </div>
+      ) : null}
+      {access.kind === "expired" ? (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-5 py-4">
+          <p className="font-semibold text-red-800">Your free trial has ended</p>
+          <p className="mt-0.5 text-sm text-red-700">
+            Choose a plan below to keep access to your account.
+          </p>
+        </div>
+      ) : null}
+      {access.kind === "suspended" ? (
+        <div className="rounded-xl border border-orange-200 bg-orange-50 px-5 py-4">
+          <p className="font-semibold text-orange-800">
+            Your account is suspended
+          </p>
+          <p className="mt-0.5 text-sm text-orange-700">
+            Please update your payment method to restore access.
+          </p>
+        </div>
+      ) : null}
 
       {/* Current plan card */}
       <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
@@ -339,34 +323,26 @@ export default function BillingPage() {
               className="inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide text-white"
               style={{ backgroundColor: brand }}
             >
-              {meta.name} plan{" "}
-              {isTrialing ? "· Trial" : isActive ? "· Active" : ""}
+              {meta.name} plan · {statusBadgeLabel}
             </span>
             <p className="mt-2 text-2xl font-bold text-gray-900">
               €{meta.monthlyPrice}
               <span className="text-sm font-normal text-gray-500">/mo</span>
             </p>
-            {isActive && (
-              <p className="text-sm text-gray-500 mt-0.5">
-                Subscription active — manage renewals and payment method below.
-              </p>
-            )}
           </div>
 
-          {isActive && (
+          {isPaid ? (
             <button
               onClick={handleManagePortal}
               disabled={managingPortal || isBetaMode}
               title={
-                isBetaMode
-                  ? "Available when paid plans open"
-                  : undefined
+                isBetaMode ? "Paid plans open after the beta" : undefined
               }
               className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {managingPortal ? "Opening…" : "Manage subscription ↗"}
             </button>
-          )}
+          ) : null}
         </div>
 
         <ul className="mt-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -382,27 +358,29 @@ export default function BillingPage() {
         </ul>
       </div>
 
-      {/* Upgrade / change plan section — shown when trialing or when they want to switch */}
-      {(!isActive ||
+      {/* Upgrade / change plan section */}
+      {(!isPaid ||
         availableUpgrades.length > 0 ||
         availableDowngrades.length > 0) && (
         <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm space-y-5">
           <div>
             <h2 className="text-base font-bold text-gray-900">
-              {isActive ? "Change your plan" : "Choose a plan"}
+              {isPaid ? "Change your plan" : "Choose a plan"}
             </h2>
             <p className="text-sm text-gray-500 mt-0.5">
-              {isActive
-                ? "Upgrade or downgrade at any time — changes take effect on your next billing cycle."
-                : "Subscribe to keep full access after your trial ends."}
+              {isBetaMode
+                ? "Paid plans open after the beta. You can preview plans below."
+                : isPaid
+                  ? "Upgrade or downgrade at any time — changes take effect on your next billing cycle."
+                  : "Subscribe to keep full access after your trial ends."}
             </p>
           </div>
 
-          {/* Billing cycle toggle */}
           <div className="inline-flex rounded-lg border border-gray-200 p-0.5 bg-gray-50">
             {(["monthly", "annual"] as BillingCycle[]).map((cycle) => (
               <button
                 key={cycle}
+                type="button"
                 onClick={() => setSelectedCycle(cycle)}
                 className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-colors ${
                   selectedCycle === cycle
@@ -420,7 +398,6 @@ export default function BillingPage() {
             ))}
           </div>
 
-          {/* Plan cards */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {UPGRADE_ORDER.map((p) => {
               const m = PLAN_META[p];
@@ -429,21 +406,25 @@ export default function BillingPage() {
                   ? m.monthlyPrice
                   : Math.round(m.annualPrice / 12);
               const isCurrent = p === plan;
-              // Only visually dim + disable the card when the user has an active paid subscription on this plan.
-              // If they're trialing (or trial expired) they should still be able to select their current plan tier.
-              const showAsCurrent = isCurrent && isActive;
+              const showAsCurrent = isCurrent && isPaid;
               const isSelected = selectedPlan === p;
 
               return (
                 <button
                   key={p}
-                  onClick={() => setSelectedPlan(p === selectedPlan ? null : p)}
-                  disabled={showAsCurrent}
+                  type="button"
+                  onClick={() =>
+                    setSelectedPlan(p === selectedPlan ? null : p)
+                  }
+                  disabled={showAsCurrent || isBetaMode}
+                  title={
+                    isBetaMode ? "Paid plans open after the beta" : undefined
+                  }
                   className={`relative rounded-xl border-2 p-4 text-left transition-all ${
                     isSelected
                       ? "border-brand-600 bg-[#F0FDFC]"
-                      : showAsCurrent
-                        ? "border-gray-200 bg-gray-50 opacity-60 cursor-default"
+                      : showAsCurrent || isBetaMode
+                        ? "border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed"
                         : "border-gray-200 bg-white hover:border-gray-300"
                   }`}
                 >
@@ -467,47 +448,53 @@ export default function BillingPage() {
             })}
           </div>
 
-          {selectedPlan && (selectedPlan !== plan || !isActive) && (
-            <div className="space-y-3">
-              {/* Trial carry-over notice */}
-              {isTrialing && trialDays > 0 && (
-                <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
-                  <span className="font-semibold">
-                    Your {trialDays} remaining trial day
-                    {trialDays !== 1 ? "s" : ""} carry over.
-                  </span>{" "}
-                  We&apos;ll collect your card details now but won&apos;t charge
-                  you until{" "}
-                  <span className="font-semibold">
-                    {new Date(tenant.trial_ends_at!).toLocaleDateString(
-                      "nl-NL",
-                      { day: "numeric", month: "long", year: "numeric" }
-                    )}
-                  </span>
-                  .
-                </div>
-              )}
-              <button
-                onClick={handleUpgrade}
-                disabled={upgrading || isBetaMode}
-                title={
-                  isBetaMode ? "Available when paid plans open" : undefined
-                }
-                className="w-full rounded-xl py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
-                style={{ backgroundColor: brand }}
-              >
-                {isBetaMode
-                  ? `${PLAN_META[selectedPlan].name} — available when paid plans open`
-                  : upgrading
+          {isBetaMode ? (
+            <p className="rounded-lg border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900">
+              Paid plans open after the beta. Checkout stays disabled until
+              then.
+            </p>
+          ) : null}
+
+          {!isBetaMode &&
+            selectedPlan &&
+            (selectedPlan !== plan || !isPaid) && (
+              <div className="space-y-3">
+                {access.kind === "trial" && (
+                  <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+                    <span className="font-semibold">
+                      Your {trialDays} remaining trial day
+                      {trialDays !== 1 ? "s" : ""} carry over.
+                    </span>{" "}
+                    We&apos;ll collect your card details now but won&apos;t
+                    charge you until{" "}
+                    <span className="font-semibold">
+                      {new Date(tenant.trial_ends_at!).toLocaleDateString(
+                        "nl-NL",
+                        { day: "numeric", month: "long", year: "numeric" }
+                      )}
+                    </span>
+                    .
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleUpgrade(access)}
+                  disabled={upgrading}
+                  className="w-full rounded-xl py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
+                  style={{ backgroundColor: brand }}
+                >
+                  {upgrading
                     ? "Redirecting to checkout…"
                     : `Subscribe to ${PLAN_META[selectedPlan].name} — €${
                         selectedCycle === "monthly"
                           ? PLAN_META[selectedPlan].monthlyPrice
-                          : Math.round(PLAN_META[selectedPlan].annualPrice / 12)
+                          : Math.round(
+                              PLAN_META[selectedPlan].annualPrice / 12
+                            )
                       }/mo`}
-              </button>
-            </div>
-          )}
+                </button>
+              </div>
+            )}
         </div>
       )}
 

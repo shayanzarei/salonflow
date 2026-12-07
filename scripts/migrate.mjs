@@ -56,6 +56,9 @@ async function main() {
   }
 
   const client = new pg.Client({ connectionString: databaseUrl });
+  client.on("notice", (notice) => {
+    if (notice.message) console.log(notice.message);
+  });
   await client.connect();
 
   try {

@@ -30,9 +30,11 @@ export default async function StaffCalendarPage() {
     pool.query(
       `SELECT
          b.id,
+         b.client_id,
          b.client_name,
          b.client_email,
          b.booking_start_utc,
+         s.id AS service_id,
          b.status,
          s.name AS service_name,
          s.duration_mins,

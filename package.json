@@ -16,16 +16,17 @@
     "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
     "db:migrate:mark-applied": "node --env-file=.env.local scripts/migrate.mjs --mark-applied",
     "db:migrate:test-baseline": "node scripts/test-migrate-baseline.mjs",
-    "seed": "node --env-file=.env.local scripts/seed.mjs",
-    "test:e2e": "playwright test"
+    "seed": "node --env-file=.env.local scripts/seed.mjs"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.1",
     "@prisma/client": "^7.7.0",
     "@types/pg": "^8.20.0",
     "@vercel/analytics": "^1.6.0",
     "@vercel/speed-insights": "^1.2.0",
     "bcryptjs": "^3.0.3",
     "dotenv": "^17.4.1",
+    "geist": "^1.9.2",
     "inngest": "^4.2.1",
     "next": "16.2.3",
     "next-auth": "^4.24.13",

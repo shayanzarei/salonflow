@@ -1,4 +1,5 @@
 import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
+import { findOrCreateClient } from "@/lib/clients";
 import {
   findConflictingBooking,
   isExclusionViolation,
@@ -82,6 +83,7 @@ export async function POST(req: NextRequest) {
       pool.query(
         `SELECT
            b.id,
+           b.client_id,
            b.client_name,
            b.client_email,
            b.client_phone,
@@ -155,8 +157,22 @@ export async function POST(req: NextRequest) {
     // DB-side backstop for the race two app-level checks can't catch — see
     // migration 017 and lib/conflict-check.ts. SQLSTATE 23P01 → 409 keeps
     // the response shape consistent with the application-level check above.
+    const db = await pool.connect();
     try {
-      await pool.query(
+      await db.query("BEGIN");
+      // A booking saved before clients existed has no client_id. Link it once.
+      // Calling findOrCreate on every save would mint a new client for a
+      // walk-in who has neither email nor phone.
+      let clientId = (previous.client_id as string | null) ?? null;
+      if (!clientId) {
+        const linked = await findOrCreateClient(db, tenant_id, {
+          name: previous.client_name as string,
+          email: previous.client_email as string | null,
+          phone: previous.client_phone as string | null,
+        });
+        clientId = linked.id;
+      }
+      await db.query(
         `UPDATE bookings
            SET service_id              = $1,
                staff_id                = $2,
@@ -164,7 +180,8 @@ export async function POST(req: NextRequest) {
                booking_end_utc         = $4,
                provider_iana_timezone  = $5,
                booked_at               = $3,
-               status                  = $6
+               status                  = $6,
+               client_id               = $9
          WHERE id = $7 AND tenant_id = $8`,
         [
           service_id,
@@ -175,9 +192,12 @@ export async function POST(req: NextRequest) {
           status,
           booking_id,
           tenant_id,
+          clientId,
         ]
       );
+      await db.query("COMMIT");
     } catch (err) {
+      await db.query("ROLLBACK");
       if (isExclusionViolation(err)) {
         return NextResponse.json(
           { error: "This staff member was just booked at that time. Please choose another." },
@@ -185,6 +205,8 @@ export async function POST(req: NextRequest) {
         );
       }
       throw err;
+    } finally {
+      db.release();
     }
 
     const detailsResult = await pool.query(

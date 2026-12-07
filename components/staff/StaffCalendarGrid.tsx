@@ -1,8 +1,11 @@
 "use client";
 
+import VisitNotes from "@/components/dashboard/VisitNotes";
 import { Avatar } from "@/components/ds/Avatar";
 import { CalendarIcon, ClockIcon, ScissorsIcon, SearchIcon, XIcon } from "@/components/ui/Icons";
+import { useLocale } from "@/lib/i18n/context";
 import { salonLocalParts } from "@/lib/timezone";
+import Link from "next/link";
 import { useState } from "react";
 
 interface Booking {
@@ -17,6 +20,8 @@ interface Booking {
    * off-by-N hours in the grid.
    */
   booking_start_utc: string;
+  client_id: string | null;
+  service_id: string;
   service_name: string;
   duration_mins: number;
   price: number;
@@ -71,6 +76,7 @@ export default function StaffCalendarGrid({
   });
 
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const { t } = useLocale();
   const [searchQuery, setSearchQuery] = useState("");
 
   const weekDays = Array.from({ length: 7 }, (_, i) => {
@@ -493,6 +499,14 @@ export default function StaffCalendarGrid({
                 <p style={{ fontSize: 13, color: "#aaa", margin: 0 }}>
                   {selectedBooking.client_email}
                 </p>
+                {selectedBooking.client_id ? (
+                  <Link
+                    href={`/staff-portal/clients/${selectedBooking.client_id}`}
+                    style={{ fontSize: 12, fontWeight: 600 }}
+                  >
+                    {t.dashboard.customers.viewClient}
+                  </Link>
+                ) : null}
               </div>
             </div>
 
@@ -558,6 +572,24 @@ export default function StaffCalendarGrid({
                 </div>
               ))}
             </div>
+            {selectedBooking.client_id ? (
+              <div style={{ marginTop: 16, maxHeight: 320, overflowY: "auto" }}>
+                <VisitNotes
+                  clientId={selectedBooking.client_id}
+                  bookingId={selectedBooking.id}
+                  serviceId={selectedBooking.service_id}
+                  serviceName={selectedBooking.service_name}
+                  visitLabel={new Date(selectedBooking.booking_start_utc).toLocaleString("en-US", {
+                    timeZone: tenantZone,
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                  staffId={selectedBooking.staff_id}
+                  tenantZone={tenantZone}
+                  canModerate={false}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
       )}

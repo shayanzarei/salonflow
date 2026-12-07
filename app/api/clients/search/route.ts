@@ -8,18 +8,23 @@ export async function GET(req: NextRequest) {
     if (guard.error) return guard.error;
     const tenant = guard.tenant;
 
-    const q = req.nextUrl.searchParams.get("q") ?? "";
+    const q = (req.nextUrl.searchParams.get("q") ?? "").trim();
+    if (q.length < 1) {
+      return NextResponse.json([]);
+    }
 
     const result = await pool.query(
-      `SELECT DISTINCT ON (client_email)
-         client_name,
-         client_email,
-         client_phone
-       FROM bookings
+      `SELECT id, name, email, phone
+       FROM clients
        WHERE tenant_id = $1
-         AND client_name ILIKE $2
-       ORDER BY client_email, created_at DESC
-       LIMIT 5`,
+         AND deleted_at IS NULL
+         AND (
+           name ILIKE $2
+           OR email ILIKE $2
+           OR phone ILIKE $2
+         )
+       ORDER BY name
+       LIMIT 8`,
       [tenant.id, `%${q}%`]
     );
 

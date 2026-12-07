@@ -4,13 +4,26 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import AddBookingForm from '@/components/dashboard/AddBookingForm';
 
-export default async function NewBookingPage() {
+export default async function NewBookingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ client?: string }>;
+}) {
   const tenant = await getTenant();
   if (!tenant) notFound();
+  const { client: clientId } = await searchParams;
 
-  const [servicesResult, staffResult] = await Promise.all([
+  const [servicesResult, staffResult, clientResult] = await Promise.all([
     pool.query(`SELECT * FROM services WHERE tenant_id = $1 ORDER BY name`, [tenant.id]),
     pool.query(`SELECT * FROM staff WHERE tenant_id = $1 ORDER BY name`, [tenant.id]),
+    clientId
+      ? pool.query(
+          `SELECT id, name, email, phone
+           FROM clients
+           WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
+          [clientId, tenant.id]
+        )
+      : Promise.resolve({ rows: [] }),
   ]);
 
   return (
@@ -34,6 +47,7 @@ export default async function NewBookingPage() {
         services={servicesResult.rows}
         staffList={staffResult.rows}
         brand={tenant.primary_color ?? 'var(--color-brand-600)'}
+        initialClient={clientResult.rows[0] ?? null}
       />
     </div>
   );

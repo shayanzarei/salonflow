@@ -64,6 +64,68 @@ export type DashboardCustomersSection = {
   today: string;
   oneDayAgo: string;
   daysAgoTemplate: string;
+  searchPlaceholder: string;
+  colNoShows: string;
+  colNext: string;
+  clientSinceTemplate: string;
+  newBooking: string;
+  editClient: string;
+  moreActions: string;
+  emailLabel: string;
+  phoneLabel: string;
+  birthdayLabel: string;
+  clientInfoLabel: string;
+  clientInfoPlaceholder: string;
+  emailInvalid: string;
+  emailTakenTemplate: string;
+  phoneInvalid: string;
+  statVisits: string;
+  statNoShows: string;
+  statCancellations: string;
+  statSpent: string;
+  statAverage: string;
+  statNext: string;
+  noNext: string;
+  bookingHistory: string;
+  statusCompleted: string;
+  statusNoShow: string;
+  statusCancelled: string;
+  statusUpcoming: string;
+  statusPending: string;
+  notesCountOne: string;
+  notesCountMany: string;
+  pinNote: string;
+  unpinNote: string;
+  pinned: string;
+  edited: string;
+  noteCounterTemplate: string;
+  deleteNoteConfirm: string;
+  viewClient: string;
+  notesTitle: string;
+  addNote: string;
+  noteBody: string;
+  noteForVisit: string;
+  noteForService: string;
+  noteNone: string;
+  saveNote: string;
+  editNote: string;
+  deleteNote: string;
+  authorOwner: string;
+  showAll: string;
+  showLess: string;
+  addNoteForVisit: string;
+  contactTitle: string;
+  saveContact: string;
+  visitHistory: string;
+  noVisits: string;
+  noNotes: string;
+  exportData: string;
+  deleteClient: string;
+  deleteClientConfirm: string;
+  deleteClientHelp: string;
+  optional: string;
+  cancel: string;
+  backToClients: string;
 };
 
 export type DashboardReportsSection = {
@@ -162,7 +224,7 @@ export const dashboardEn: DashboardSection = {
     tabAll: "All Customers",
     tabVip: "VIP",
     tabNew: "New",
-    tabNewSuffix: "(this month)",
+    tabNewSuffix: "",
     tabAtRisk: "At Risk",
     tabAtRiskSuffix: "(60+ days)",
     emptyNoClientsTitle: "No clients yet",
@@ -192,6 +254,69 @@ export const dashboardEn: DashboardSection = {
     today: "Today",
     oneDayAgo: "1 day ago",
     daysAgoTemplate: "{n} days ago",
+    searchPlaceholder: "Search name, email, or phone",
+    colNoShows: "No-shows",
+    colNext: "Next appointment",
+    clientSinceTemplate: "Client since {when}",
+    newBooking: "New booking",
+    editClient: "Edit",
+    moreActions: "More actions",
+    emailLabel: "Email",
+    phoneLabel: "Phone",
+    birthdayLabel: "Birthday",
+    clientInfoLabel: "Client info",
+    clientInfoPlaceholder: "e.g. prefers afternoons",
+    emailInvalid: "Enter a valid email address.",
+    emailTakenTemplate: "This email belongs to {name}",
+    phoneInvalid: "Enter a valid phone number.",
+    statVisits: "Visits",
+    statNoShows: "No-shows",
+    statCancellations: "Cancellations",
+    statSpent: "Total spent",
+    statAverage: "Average spend",
+    statNext: "Next appointment",
+    noNext: "None scheduled",
+    bookingHistory: "Booking history",
+    statusCompleted: "Completed",
+    statusNoShow: "No-show",
+    statusCancelled: "Cancelled",
+    statusUpcoming: "Upcoming",
+    statusPending: "Pending",
+    notesCountOne: "{n} note",
+    notesCountMany: "{n} notes",
+    pinNote: "Pin",
+    unpinNote: "Unpin",
+    pinned: "Pinned",
+    edited: "edited",
+    noteCounterTemplate: "{n}/5000",
+    deleteNoteConfirm: "Delete this note?",
+    viewClient: "View client",
+    notesTitle: "Notes",
+    addNote: "Add note",
+    noteBody: "Note",
+    noteForVisit: "For visit",
+    noteForService: "For service",
+    noteNone: "None",
+    saveNote: "Save note",
+    editNote: "Edit",
+    deleteNote: "Delete",
+    authorOwner: "Owner",
+    showAll: "Show all",
+    showLess: "Show less",
+    addNoteForVisit: "Add note for this visit",
+    contactTitle: "Contact details",
+    saveContact: "Save contact",
+    visitHistory: "Visit history",
+    noVisits: "No visits yet.",
+    noNotes:
+      "No notes yet. Add treatment details, preferences or anything to remember for the next visit.",
+    exportData: "Export data",
+    deleteClient: "Delete client",
+    deleteClientConfirm: "Delete this client and their notes? Bookings stay on the calendar with the name removed.",
+    deleteClientHelp: "Notes can contain health details. Export and delete include those notes.",
+    optional: "Optional",
+    cancel: "Cancel",
+    backToClients: "All clients",
   },
   reports: {
     loading: "Loading revenue data…",
@@ -284,7 +409,7 @@ export const dashboardNl: DashboardSection = {
     tabAll: "Alle klanten",
     tabVip: "VIP",
     tabNew: "Nieuw",
-    tabNewSuffix: "(deze maand)",
+    tabNewSuffix: "",
     tabAtRisk: "Risico",
     tabAtRiskSuffix: "(60+ dagen)",
     emptyNoClientsTitle: "Nog geen klanten",
@@ -314,6 +439,69 @@ export const dashboardNl: DashboardSection = {
     today: "Vandaag",
     oneDayAgo: "1 dag geleden",
     daysAgoTemplate: "{n} dagen geleden",
+    searchPlaceholder: "Zoek op naam, e-mail of telefoon",
+    colNoShows: "Niet verschenen",
+    colNext: "Volgende afspraak",
+    clientSinceTemplate: "Klant sinds {when}",
+    newBooking: "Nieuwe afspraak",
+    editClient: "Bewerken",
+    moreActions: "Meer acties",
+    emailLabel: "E-mail",
+    phoneLabel: "Telefoon",
+    birthdayLabel: "Verjaardag",
+    clientInfoLabel: "Klantinfo",
+    clientInfoPlaceholder: "bijv. liever in de middag",
+    emailInvalid: "Vul een geldig e-mailadres in.",
+    emailTakenTemplate: "Dit e-mailadres hoort bij {name}",
+    phoneInvalid: "Vul een geldig telefoonnummer in.",
+    statVisits: "Bezoeken",
+    statNoShows: "Niet verschenen",
+    statCancellations: "Annuleringen",
+    statSpent: "Totaal besteed",
+    statAverage: "Gemiddelde besteding",
+    statNext: "Volgende afspraak",
+    noNext: "Niets gepland",
+    bookingHistory: "Afsprakengeschiedenis",
+    statusCompleted: "Afgerond",
+    statusNoShow: "Niet verschenen",
+    statusCancelled: "Geannuleerd",
+    statusUpcoming: "Gepland",
+    statusPending: "In afwachting",
+    notesCountOne: "{n} notitie",
+    notesCountMany: "{n} notities",
+    pinNote: "Vastzetten",
+    unpinNote: "Losmaken",
+    pinned: "Vastgezet",
+    edited: "bewerkt",
+    noteCounterTemplate: "{n}/5000",
+    deleteNoteConfirm: "Deze notitie verwijderen?",
+    viewClient: "Bekijk klant",
+    notesTitle: "Notities",
+    addNote: "Notitie toevoegen",
+    noteBody: "Notitie",
+    noteForVisit: "Bij bezoek",
+    noteForService: "Bij dienst",
+    noteNone: "Geen",
+    saveNote: "Notitie opslaan",
+    editNote: "Bewerken",
+    deleteNote: "Verwijderen",
+    authorOwner: "Eigenaar",
+    showAll: "Alles tonen",
+    showLess: "Minder tonen",
+    addNoteForVisit: "Notitie voor dit bezoek",
+    contactTitle: "Contactgegevens",
+    saveContact: "Contact opslaan",
+    visitHistory: "Bezoekgeschiedenis",
+    noVisits: "Nog geen bezoeken.",
+    noNotes:
+      "Nog geen notities. Zet behandelgegevens, voorkeuren of iets om te onthouden bij het volgende bezoek.",
+    exportData: "Gegevens exporteren",
+    deleteClient: "Klant verwijderen",
+    deleteClientConfirm: "Deze klant en de notities verwijderen? Afspraken blijven in de agenda staan, zonder naam.",
+    deleteClientHelp: "Notities kunnen gezondheidsgegevens bevatten. Export en verwijderen nemen die notities mee.",
+    optional: "Optioneel",
+    cancel: "Annuleren",
+    backToClients: "Alle klanten",
   },
   reports: {
     loading: "Omzetgegevens laden…",

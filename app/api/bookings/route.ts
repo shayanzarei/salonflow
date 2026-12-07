@@ -1,5 +1,6 @@
 import { getPublicTenant } from '@/lib/auth/get-public-tenant';
 import { isOfferedAvailableSlot } from '@/lib/availability';
+import { findOrCreateClient } from '@/lib/clients';
 import {
   findConflictingBooking,
   isExclusionViolation,
@@ -194,18 +195,27 @@ export async function POST(req: NextRequest) {
     // that to 409 Conflict so the client sees the same error shape regardless
     // of whether it lost the race in app code or in the DB.
     let booking;
+    const db = await pool.connect();
     try {
-      const result = await pool.query(
+      await db.query("BEGIN");
+      // Public widget never looks up a client. Matching happens only here.
+      const salonClient = await findOrCreateClient(db, tenant_id, {
+        name: client_name,
+        email: client_email,
+        phone: normalizedPhone,
+      });
+      const result = await db.query(
         `INSERT INTO bookings
-          (tenant_id, service_id, staff_id,
+          (tenant_id, service_id, staff_id, client_id,
            booking_start_utc, booking_end_utc, provider_iana_timezone,
            client_name, client_email, client_phone, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'confirmed')
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'confirmed')
          RETURNING *`,
         [
           tenant_id,
           service_id,
           staff_id,
+          salonClient.id,
           bookingDate,
           bookingEndUtc,
           tenantZone,
@@ -215,7 +225,9 @@ export async function POST(req: NextRequest) {
         ]
       );
       booking = result.rows[0];
+      await db.query("COMMIT");
     } catch (err) {
+      await db.query("ROLLBACK");
       if (isExclusionViolation(err)) {
         return NextResponse.json(
           { error: 'This time slot was just booked by someone else. Please choose another time.' },
@@ -223,6 +235,8 @@ export async function POST(req: NextRequest) {
         );
       }
       throw err;
+    } finally {
+      db.release();
     }
 
     const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.solohub.nl').replace(/\/$/, '');

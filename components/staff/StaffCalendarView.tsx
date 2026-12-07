@@ -1,7 +1,10 @@
 "use client";
 
+import VisitNotes from "@/components/dashboard/VisitNotes";
 import { Avatar } from "@/components/ds/Avatar";
 import { XIcon } from "@/components/ui/Icons";
+import { useLocale } from "@/lib/i18n/context";
+import Link from "next/link";
 import { useState } from "react";
 
 interface Booking {
@@ -15,6 +18,8 @@ interface Booking {
    * into the wrong day for staff members travelling abroad.
    */
   booking_start_utc: string;
+  client_id: string | null;
+  service_id: string;
   service_name: string;
   duration_mins: number;
   price: number;
@@ -34,6 +39,7 @@ export default function StaffCalendarView({
   tenantZone: string;
 }) {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const { t } = useLocale();
 
   // Salon-local YYYY-MM-DD key. Using en-CA gives the ISO-ish ordering for
   // free, and going through the tenant zone means a booking at 23:30
@@ -165,6 +171,14 @@ export default function StaffCalendarView({
                   <p className="text-xs text-gray-400">
                     {selectedBooking.client_email}
                   </p>
+                  {selectedBooking.client_id ? (
+                    <Link
+                      href={`/staff-portal/clients/${selectedBooking.client_id}`}
+                      className="text-xs font-semibold text-brand-700"
+                    >
+                      {t.dashboard.customers.viewClient}
+                    </Link>
+                  ) : null}
                 </div>
               </div>
               <div className="border-t border-gray-100 pt-3 space-y-2">
@@ -208,6 +222,24 @@ export default function StaffCalendarView({
                   </div>
                 ))}
               </div>
+              {selectedBooking.client_id ? (
+                <div className="mt-4 max-h-80 overflow-y-auto border-t border-gray-100 pt-3">
+                  <VisitNotes
+                    clientId={selectedBooking.client_id}
+                    bookingId={selectedBooking.id}
+                    serviceId={selectedBooking.service_id}
+                    serviceName={selectedBooking.service_name}
+                    visitLabel={new Date(selectedBooking.booking_start_utc).toLocaleString("en-US", {
+                      timeZone: tenantZone,
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
+                    staffId={selectedBooking.staff_id}
+                    tenantZone={tenantZone}
+                    canModerate={false}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

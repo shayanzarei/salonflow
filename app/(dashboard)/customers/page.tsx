@@ -9,6 +9,12 @@ import {
   TH,
   THeadRow,
 } from "@/components/ds/Table";
+import {
+  NEXT_APPOINTMENT_SQL,
+  VISIT_SQL,
+  clientStanding,
+  signedCalendarDaysAgo,
+} from "@/lib/client-stats";
 import pool from "@/lib/db";
 import { formatEUR } from "@/lib/format-currency";
 import { fillTemplate } from "@/lib/i18n/interpolate";
@@ -16,32 +22,23 @@ import { bcp47ForLocale } from "@/lib/i18n/locale-format";
 import { getServerTranslations } from "@/lib/i18n/server";
 import type { Translations } from "@/lib/i18n/translations";
 import { getTenant } from "@/lib/tenant";
+import {
+  DEFAULT_FALLBACK_TIMEZONE,
+  formatInZone,
+  isValidIanaTimezone,
+  salonLocalParts,
+} from "@/lib/timezone";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 const PAGE_SIZE = 12;
 
-function getStatus(
-  totalBookings: number,
-  totalSpent: number,
-  lastVisit: string
-) {
-  const daysSinceVisit = Math.floor(
-    (Date.now() - new Date(lastVisit).getTime()) / (1000 * 60 * 60 * 24)
-  );
-  if (totalSpent >= 500 || totalBookings >= 10) return "VIP";
-  if (daysSinceVisit >= 60) return "At Risk";
-  if (totalBookings <= 1) return "New";
-  return "Regular";
-}
-
-function getDaysAgo(
+function daysAgoLabel(
   date: string,
+  zone: string,
   dc: Translations["dashboard"]["customers"]
 ): string {
-  const days = Math.floor(
-    (Date.now() - new Date(date).getTime()) / (1000 * 60 * 60 * 24)
-  );
+  const days = Math.max(0, signedCalendarDaysAgo(new Date(date), zone));
   if (days === 0) return dc.today;
   if (days === 1) return dc.oneDayAgo;
   return fillTemplate(dc.daysAgoTemplate, { n: days });
@@ -76,7 +73,7 @@ const STATUS_VARIANT: Record<string, BadgeVariant> = {
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; page?: string }>;
+  searchParams: Promise<{ tab?: string; page?: string; q?: string }>;
 }) {
   const { locale, t } = await getServerTranslations();
   const dateLocale = bcp47ForLocale(locale);
@@ -84,56 +81,71 @@ export default async function CustomersPage({
   const tenant = await getTenant();
   if (!tenant) notFound();
 
-  const { tab, page } = await searchParams;
+  const { tab, page, q: rawQuery } = await searchParams;
+  const q = (rawQuery ?? "").trim();
   const activeTab = tab ?? "all";
   const currentPage = parseInt(page ?? "1");
   const offset = (currentPage - 1) * PAGE_SIZE;
   const brand = tenant.primary_color ?? 'var(--color-brand-600)';
+  const tenantZone =
+    tenant.iana_timezone && isValidIanaTimezone(tenant.iana_timezone)
+      ? tenant.iana_timezone
+      : DEFAULT_FALLBACK_TIMEZONE;
 
   // Fetch all customers with aggregated stats
   const result = await pool.query(
     `SELECT
-       client_name,
-       client_email,
-       client_phone,
-       COUNT(*) AS total_bookings,
-       SUM(s.price) AS total_spent,
-       MAX(b.booked_at) AS last_visit,
-       MIN(b.booked_at) AS member_since
-     FROM bookings b
-     JOIN services s ON b.service_id = s.id
-     WHERE b.tenant_id = $1
-     GROUP BY client_name, client_email, client_phone
-     ORDER BY last_visit DESC`,
-    [tenant.id]
+       c.id,
+       c.name AS client_name,
+       c.email AS client_email,
+       c.phone AS client_phone,
+       c.created_at AS member_since,
+       COUNT(b.id) FILTER (WHERE ${VISIT_SQL})::int AS visits,
+       COUNT(b.id) FILTER (WHERE b.status = 'no_show')::int AS no_shows,
+       COALESCE(SUM(s.price) FILTER (WHERE ${VISIT_SQL}), 0) AS total_spent,
+       MAX(b.booking_start_utc) FILTER (WHERE ${VISIT_SQL}) AS last_visit,
+       MIN(b.booking_start_utc) FILTER (WHERE ${NEXT_APPOINTMENT_SQL}) AS next_appointment,
+       MIN(b.booking_start_utc) AS first_booking
+     FROM clients c
+     LEFT JOIN bookings b ON b.client_id = c.id AND b.tenant_id = c.tenant_id
+     LEFT JOIN services s ON s.id = b.service_id
+     WHERE c.tenant_id = $1
+       AND c.deleted_at IS NULL
+       AND (
+         $2 = ''
+         OR c.name ILIKE $3
+         OR lower(c.email) LIKE lower($3)
+         OR c.phone ILIKE $3
+       )
+     GROUP BY c.id
+     ORDER BY last_visit DESC NULLS LAST, c.name`,
+    [tenant.id, q, `%${q}%`]
   );
 
   const allCustomers = result.rows.map((c) => ({
     ...c,
-    total_bookings: parseInt(c.total_bookings),
+    visits: parseInt(c.visits),
     total_spent: parseFloat(c.total_spent),
-    status: getStatus(
-      parseInt(c.total_bookings),
-      parseFloat(c.total_spent),
-      c.last_visit
-    ),
+    status: clientStanding({
+      visits: parseInt(c.visits),
+      totalSpent: parseFloat(c.total_spent),
+      lastVisit: c.last_visit ? new Date(c.last_visit) : null,
+      zone: tenantZone,
+    }),
   }));
 
   // Stat card calculations
   const totalCustomers = allCustomers.length;
-  const now = new Date();
+  const nowParts = salonLocalParts(new Date(), tenantZone);
+  const prevMonth = nowParts.month === 1 ? 12 : nowParts.month - 1;
+  const prevYear = nowParts.month === 1 ? nowParts.year - 1 : nowParts.year;
   const newThisMonth = allCustomers.filter((c) => {
-    const d = new Date(c.member_since);
-    return (
-      d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
-    );
+    const created = salonLocalParts(new Date(c.member_since), tenantZone);
+    return created.year === nowParts.year && created.month === nowParts.month;
   }).length;
   const prevMonthNew = allCustomers.filter((c) => {
-    const d = new Date(c.member_since);
-    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    return (
-      d.getMonth() === prev.getMonth() && d.getFullYear() === prev.getFullYear()
-    );
+    const created = salonLocalParts(new Date(c.member_since), tenantZone);
+    return created.year === prevYear && created.month === prevMonth;
   }).length;
   const newGrowthPct =
     prevMonthNew > 0
@@ -164,8 +176,18 @@ export default async function CustomersPage({
     { label: dc.tabAtRisk, value: "at-risk", suffix: dc.tabAtRiskSuffix },
   ];
 
+  function listHref(next: { tab?: string; page?: number }) {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    const nextTab = next.tab ?? activeTab;
+    if (nextTab !== "all") params.set("tab", nextTab);
+    if (next.page && next.page > 1) params.set("page", String(next.page));
+    const query = params.toString();
+    return query ? `/customers?${query}` : "/customers";
+  }
+
   function tabHref(t: string) {
-    return t === "all" ? "/customers" : `/customers?tab=${t}`;
+    return listHref({ tab: t });
   }
 
   const showingFrom = totalFiltered === 0 ? 0 : offset + 1;
@@ -278,7 +300,7 @@ export default async function CustomersPage({
         {/* Average Spend */}
         <Card variant="outlined" className="flex items-center justify-between">
           <div>
-            <p className="mb-1 text-caption text-ink-500">Average Spend</p>
+            <p className="mb-1 text-caption text-ink-500">{dc.averageSpend}</p>
             <p className="mb-0.5 text-3xl font-bold text-ink-900">
               {formatEUR(avgSpend)}
             </p>
@@ -292,6 +314,17 @@ export default async function CustomersPage({
           </div>
         </Card>
       </div>
+
+      <form method="get" className="mb-4">
+        {activeTab !== "all" ? <input type="hidden" name="tab" value={activeTab} /> : null}
+        <input
+          type="search"
+          name="q"
+          defaultValue={q}
+          placeholder={dc.searchPlaceholder}
+          className="min-h-10 w-full max-w-md rounded-sm border border-ink-200 bg-ink-0 px-3 text-body-sm text-ink-900 focus-visible:border-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+        />
+      </form>
 
       {/* Tabs — scroll horizontally on small screens */}
       <div className="-mx-1 mb-5 flex gap-0 overflow-x-auto overflow-y-hidden border-b border-ink-200 px-1 pb-px [-webkit-overflow-scrolling:touch] [scrollbar-width:thin]">
@@ -356,24 +389,27 @@ export default async function CustomersPage({
                     <TH>{dc.colClient}</TH>
                     <TH>{dc.colContact}</TH>
                     <TH>{dc.colVisits}</TH>
+                    <TH>{dc.colNoShows}</TH>
                     <TH>{dc.colLastVisit}</TH>
+                    <TH>{dc.colNext}</TH>
                     <TH>{dc.colTotalSpent}</TH>
                     <TH>{dc.colStatus}</TH>
-                    <TH>{dc.colAction}</TH>
                   </THeadRow>
                 </thead>
                 <tbody>
-                  {customers.map((customer, i) => {
+                  {customers.map((customer) => {
                     const variant =
                       STATUS_VARIANT[customer.status] ?? STATUS_VARIANT.Regular;
+                    const sinceInstant = customer.first_booking ?? customer.member_since;
                     return (
-                      <TBodyRow
-                        key={customer.client_email + i}
-                        interactive={false}
-                      >
-                        {/* Client */}
+                      <TBodyRow key={customer.id} className="relative">
                         <TD>
-                          <div className="flex items-center gap-3">
+                          <Link
+                            href={`/customers/${customer.id}`}
+                            className="absolute inset-0 z-10"
+                            aria-label={customer.client_name}
+                          />
+                          <div className="relative z-20 flex items-center gap-3">
                             <Avatar
                               name={customer.client_name}
                               size="md"
@@ -382,15 +418,21 @@ export default async function CustomersPage({
                             />
                             <div>
                               <p className="text-body-sm font-semibold text-ink-900">
-                                {customer.client_name}
+                                <Link
+                                  href={`/customers/${customer.id}`}
+                                  className="text-inherit no-underline"
+                                >
+                                  {customer.client_name}
+                                </Link>
                               </p>
                               <p className="text-caption text-ink-400">
-                                Member since{" "}
-                                {new Date(
-                                  customer.member_since
-                                ).toLocaleDateString(dateLocale, {
-                                  month: "short",
-                                  year: "numeric",
+                                {fillTemplate(dc.clientSinceTemplate, {
+                                  when: formatInZone(
+                                    new Date(sinceInstant),
+                                    tenantZone,
+                                    { month: "short", year: "numeric" },
+                                    dateLocale
+                                  ),
                                 })}
                               </p>
                             </div>
@@ -449,31 +491,61 @@ export default async function CustomersPage({
                         {/* Visits */}
                         <TD>
                           <p className="text-body-sm font-semibold text-ink-900">
-                            {customer.total_bookings}
+                            {customer.visits}
                           </p>
                           <p className="text-caption text-ink-400">
                             {dc.visitsSubline}
                           </p>
                         </TD>
 
-                        {/* Last Visit */}
                         <TD>
-                          <p className="text-body-sm font-medium text-ink-900">
-                            {new Date(customer.last_visit).toLocaleDateString(
-                              dateLocale,
-                              {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              }
-                            )}
-                          </p>
-                          <p className="text-caption text-ink-400">
-                            {getDaysAgo(customer.last_visit, dc)}
+                          <p className="text-body-sm font-semibold text-ink-900">
+                            {customer.no_shows}
                           </p>
                         </TD>
 
-                        {/* Total Spent */}
+                        {/* Last Visit */}
+                        <TD>
+                          {customer.last_visit ? (
+                            <>
+                              <p className="text-body-sm font-medium text-ink-900">
+                                {formatInZone(
+                                  new Date(customer.last_visit),
+                                  tenantZone,
+                                  { month: "short", day: "numeric", year: "numeric" },
+                                  dateLocale
+                                )}
+                              </p>
+                              <p className="text-caption text-ink-400">
+                                {daysAgoLabel(customer.last_visit, tenantZone, dc)}
+                              </p>
+                            </>
+                          ) : (
+                            <p className="text-body-sm text-ink-400">—</p>
+                          )}
+                        </TD>
+
+                        <TD>
+                          {customer.next_appointment ? (
+                            <p className="text-body-sm font-medium text-ink-900">
+                              {formatInZone(
+                                new Date(customer.next_appointment),
+                                tenantZone,
+                                {
+                                  month: "short",
+                                  day: "numeric",
+                                  hour: "numeric",
+                                  minute: "2-digit",
+                                  ...(locale === "nl" ? { hourCycle: "h23" } : {}),
+                                },
+                                dateLocale
+                              )}
+                            </p>
+                          ) : (
+                            <p className="text-body-sm text-ink-400">—</p>
+                          )}
+                        </TD>
+
                         <TD>
                           <p
                             className="text-body-sm font-bold"
@@ -490,16 +562,6 @@ export default async function CustomersPage({
                           </Badge>
                         </TD>
 
-                        {/* Action */}
-                        <TD>
-                          <Link
-                            href={`/bookings?search=${encodeURIComponent(customer.client_name)}`}
-                            className="text-caption font-semibold no-underline"
-                            style={{ color: brand }}
-                          >
-                            {dc.viewHistory}
-                          </Link>
-                        </TD>
                       </TBodyRow>
                     );
                   })}
@@ -521,7 +583,7 @@ export default async function CustomersPage({
                 {/* Prev */}
                 {currentPage > 1 ? (
                   <Link
-                    href={`/customers?${activeTab !== "all" ? `tab=${activeTab}&` : ""}page=${currentPage - 1}`}
+                    href={listHref({ page: currentPage - 1 })}
                     className="flex h-8 w-8 items-center justify-center rounded-sm border border-ink-200 text-body-sm text-ink-700 no-underline"
                   >
                     ‹
@@ -540,7 +602,7 @@ export default async function CustomersPage({
                     return (
                       <Link
                         key={p}
-                        href={`/customers?${activeTab !== "all" ? `tab=${activeTab}&` : ""}page=${p}`}
+                        href={listHref({ page: p })}
                         className="flex h-8 w-8 items-center justify-center rounded-sm text-body-sm font-bold text-white no-underline"
                         style={{ background: brand }}
                       >
@@ -551,7 +613,7 @@ export default async function CustomersPage({
                   return (
                     <Link
                       key={p}
-                      href={`/customers?${activeTab !== "all" ? `tab=${activeTab}&` : ""}page=${p}`}
+                      href={listHref({ page: p })}
                       className="flex h-8 w-8 items-center justify-center rounded-sm border border-ink-200 bg-ink-0 text-body-sm text-ink-700 no-underline"
                     >
                       {p}
@@ -566,7 +628,7 @@ export default async function CustomersPage({
                 {/* Next */}
                 {currentPage < totalPages ? (
                   <Link
-                    href={`/customers?${activeTab !== "all" ? `tab=${activeTab}&` : ""}page=${currentPage + 1}`}
+                    href={listHref({ page: currentPage + 1 })}
                     className="flex h-8 w-8 items-center justify-center rounded-sm border border-ink-200 text-body-sm text-ink-700 no-underline"
                   >
                     ›

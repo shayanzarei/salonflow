@@ -8,7 +8,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const queryFn = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/db", () => ({
-  default: { query: (...args: unknown[]) => queryFn(...args) },
+  default: {
+    query: (...args: unknown[]) => queryFn(...args),
+    connect: async () => ({
+      query: (...args: unknown[]) => queryFn(...args),
+      release: () => undefined,
+    }),
+  },
 }));
 
 vi.mock("@/lib/auth/get-public-tenant", () => ({
@@ -87,9 +93,23 @@ function scriptBooking(interval: number | null, insert: boolean) {
   if (!insert) {
     responses.push({ rows: [] });
   } else {
-    responses.push({
-      rows: [{ id: "booking-1", cancellation_token: "tok" }],
-    });
+    responses.push(
+      { rows: [] },
+      { rows: [] },
+      {
+        rows: [
+          {
+            id: "client-1",
+            tenant_id: "tenant-1",
+            name: "Ada",
+            email: "ada@example.com",
+            phone: null,
+          },
+        ],
+      },
+      { rows: [{ id: "booking-1", cancellation_token: "tok" }] },
+      { rows: [] }
+    );
   }
   let i = 0;
   queryFn.mockImplementation(async () => {

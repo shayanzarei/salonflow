@@ -4,9 +4,10 @@ import { Input } from "@/components/ds/Input";
 import { useEffect, useRef, useState } from "react";
 
 interface Client {
-  client_name: string;
-  client_email: string;
-  client_phone: string | null;
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
 }
 
 export default function ClientSearch() {
@@ -27,8 +28,8 @@ export default function ClientSearch() {
         `/api/clients/search?q=${encodeURIComponent(query)}`
       );
       const data = await res.json();
-      setResults(data);
-      setShowDropdown(data.length > 0);
+      setResults(Array.isArray(data) ? data : []);
+      setShowDropdown(Array.isArray(data) && data.length > 0);
     }, 300);
 
     return () => clearTimeout(timer);
@@ -48,9 +49,9 @@ export default function ClientSearch() {
   }, []);
 
   function selectClient(client: Client) {
-    setQuery(client.client_name);
-    setEmail(client.client_email);
-    setPhone(client.client_phone ?? "");
+    setQuery(client.name);
+    setEmail(client.email ?? "");
+    setPhone(client.phone ?? "");
     setShowDropdown(false);
   }
 
@@ -84,15 +85,15 @@ export default function ClientSearch() {
           <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-ink-200 bg-ink-0 shadow-lg">
             {visibleResults.map((client) => (
               <button
-                key={client.client_email}
+                key={client.id}
                 type="button"
                 onClick={() => selectClient(client)}
                 className="w-full border-b border-ink-100 px-4 py-3 text-left transition-colors hover:bg-ink-50 last:border-b-0"
               >
                 <p className="text-body-sm font-medium text-ink-900">
-                  {client.client_name}
+                  {client.name}
                 </p>
-                <p className="text-caption text-ink-400">{client.client_email}</p>
+                <p className="text-caption text-ink-400">{client.email}</p>
               </button>
             ))}
           </div>

@@ -17,11 +17,33 @@ import {
   type ProfessionalContent,
 } from "@/lib/professional-template";
 import type { Tenant } from "@/types/tenant";
-import { Cormorant_Garamond } from "next/font/google";
+import localFont from "next/font/local";
 
-const proSerif = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// Files, not next/font/google. Google sometimes returns an extensionless
+// font URL, and Next 16.2 fails the Vercel build when it parses that URL.
+const proSerif = localFont({
+  src: [
+    {
+      path: "../../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-normal.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2",
+      weight: "500",
+      style: "normal",
+    },
+    {
+      path: "../../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2",
+      weight: "600",
+      style: "normal",
+    },
+    {
+      path: "../../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-normal.woff2",
+      weight: "700",
+      style: "normal",
+    },
+  ],
   variable: "--font-pro-serif",
   display: "swap",
 });

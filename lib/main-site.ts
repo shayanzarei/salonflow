@@ -31,7 +31,8 @@ export function slugFromHost(host: string | null | undefined): string | null {
     /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.solohub\.nl$/
   );
   if (prod) return prod[1];
-  // Local smoke / manual Host testing: `{slug}.localhost`.
+  // Local smoke / manual Host testing only — never in production.
+  if (process.env.NODE_ENV === "production") return null;
   const local = normalized.match(
     /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.localhost$/
   );

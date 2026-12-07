@@ -191,17 +191,19 @@ Effort: **S** ≤ ~½ day · **M** ~1–3 days · **L** multi-day.
 - **Effort:** S
 
 #### DATA-01 — Migrations cannot rebuild production schema
+
+**FIXED (2026-12-02, verified):** `022_baseline_missing_schema.sql` adds missing tables/columns; `npm run db:migrate` records `schema_migrations`. Proof: empty DB `salonflow_migrate_proof` applied 22 files (`applied=22 skipped=0`); then `npm test` + `npm run build` green. See `docs/local-setup.md`.
 - **Area:** Ops / Production readiness  
-- **Evidence:** Local DB has tables listed in Step 1 that are absent from `db/migrations/public/001–020`. App queries those tables (reviews, gallery, packages, notifications, service_staff, …).  
-- **Impact:** New environment / disaster recovery / second engineer cannot reproduce; silent missing columns break reminders (`cancellation_token`, reminder flags exist in DB but weren’t introduced by tracked migrations in-repo).  
-- **Fix:** Dump baseline schema from the working DB into new migrations; document apply order; CI check that empty DB + migrations boots.  
+- **Evidence (pre-fix):** tables/columns in live DB absent from 001–020.  
+- **Impact:** Empty DB cannot boot the app.  
+- **Fix:** Baseline migration + migrate runner + local-setup docs.  
 - **Effort:** M
 
 #### TX-01 — `pool.query("BEGIN")` is not a real transaction
 
-**FIXED (2026-12-02) in provisioning path only:** `jobs/provisioning.job.ts` uses `pool.connect()` + BEGIN/COMMIT/ROLLBACK. Other call sites (signup, reset-password, verify-email, admin/tenants, admin/packages, staff) remain open — not covered by SEC verification steps 5–8.
+**FIXED (2026-12-02, verified):** Every former `pool.query("BEGIN")` site (signup, reset-password, verify-email, admin/tenants, admin/packages, staff) now uses `pool.connect()` + try/finally `release()`. Grep for `pool.query("BEGIN")` returns none; remaining BEGIN calls use a checked-out `client`.
 - **Area:** Correctness / Auth  
-- **Evidence:** Shared `Pool` BEGIN without `connect()` on several routes; provisioning rewritten.  
+- **Evidence (pre-fix):** Shared pool BEGIN on several routes.  
 - **Impact:** Partial commits under concurrency.  
 - **Fix:** `pool.connect()` per transaction.  
 - **Effort:** S–M

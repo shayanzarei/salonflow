@@ -66,23 +66,44 @@ export async function POST(req: NextRequest) {
     const salonName = tenant.name ?? "Your salon";
     const ownerEmail = tenant.owner_email?.trim().toLowerCase() ?? null;
 
-    await pool.query("BEGIN");
-    const insertStaff = await pool.query(
-      `INSERT INTO staff (tenant_id, name, role, email)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id`,
-      [tenantId, name, role, email]
-    );
-    const staffId = insertStaff.rows[0].id as string;
+    const client = await pool.connect();
+    let staffId: string;
+    let rawToken: string;
+    try {
+      await client.query("BEGIN");
+      const insertStaff = await client.query(
+        `INSERT INTO staff (tenant_id, name, role, email)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id`,
+        [tenantId, name, role, email]
+      );
+      staffId = insertStaff.rows[0].id as string;
 
-    const rawToken = crypto.randomBytes(32).toString("hex");
-    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
-    await pool.query(
-      `INSERT INTO staff_invite_tokens (staff_id, tenant_id, token_hash, expires_at)
-       VALUES ($1, $2, $3, NOW() + ($4::text || ' minutes')::interval)`,
-      [staffId, tenantId, tokenHash, String(INVITE_TOKEN_TTL_MINUTES)]
-    );
-    await pool.query("COMMIT");
+      rawToken = crypto.randomBytes(32).toString("hex");
+      const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+      await client.query(
+        `INSERT INTO staff_invite_tokens (staff_id, tenant_id, token_hash, expires_at)
+         VALUES ($1, $2, $3, NOW() + ($4::text || ' minutes')::interval)`,
+        [staffId, tenantId, tokenHash, String(INVITE_TOKEN_TTL_MINUTES)]
+      );
+      await client.query("COMMIT");
+    } catch (err: unknown) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      const message =
+        err instanceof Error ? err.message : "Could not send invite.";
+      if (
+        message.includes("staff_invite_tokens") ||
+        message.includes("does not exist")
+      ) {
+        return redirectWithError(
+          req,
+          "Database migration missing: run 015_staff_invite_tokens.sql"
+        );
+      }
+      return redirectWithError(req, message);
+    } finally {
+      client.release();
+    }
 
     const setupUrl = buildStaffInviteUrl(req, rawToken);
     const staffEmailPayload = passwordResetEmail({
@@ -112,18 +133,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.redirect(new URL("/staff?invited=1", req.url), 303);
   } catch (err: unknown) {
-    await pool.query("ROLLBACK").catch(() => undefined);
     const message =
       err instanceof Error ? err.message : "Could not send invite.";
-    if (
-      message.includes("staff_invite_tokens") ||
-      message.includes("does not exist")
-    ) {
-      return redirectWithError(
-        req,
-        "Database migration missing: run 015_staff_invite_tokens.sql"
-      );
-    }
     return redirectWithError(req, message);
   }
 }

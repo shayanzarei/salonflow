@@ -2,7 +2,6 @@
 
 import { Button } from "@/components/ds/Button";
 import { Input } from "@/components/ds/Input";
-import { PHONE_INPUT_PATTERN } from "@/lib/phone";
 import { useState, type FormEvent } from "react";
 
 /**
@@ -174,7 +173,9 @@ export default function BookingConfirmForm({
         id="confirm-client-phone"
         name="client_phone"
         type="tel"
-        pattern={PHONE_INPUT_PATTERN}
+        // No HTML `pattern`: Chromium parses it with the Unicode-sets (`v`)
+        // flag where most phone-friendly character classes throw a console
+        // SyntaxError. Server-side isValidPhone still enforces the shape.
         title={labels.phoneTitle}
         label={labels.phoneNumber}
         optionalLabel={labels.phoneOptional}

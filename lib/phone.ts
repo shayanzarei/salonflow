@@ -21,4 +21,8 @@ export function isValidPhone(value: string | null | undefined): boolean {
   return /^[0-9]{7,15}$/.test(normalized);
 }
 
-export const PHONE_INPUT_PATTERN = "^\\+?[0-9\\s()\\-]{7,20}$";
+// Chromium parses HTML `pattern` with the Unicode-sets (`v`) flag. Inside
+// `[]`, `( ) [ ] { } / - |` are set-syntax and throw if used raw. Keep the
+// class to digits / plus / space / trailing hyphen only; parentheses are
+// stripped by normalizePhoneInput before server validation anyway.
+export const PHONE_INPUT_PATTERN = "^[+0-9 -]{7,20}$";

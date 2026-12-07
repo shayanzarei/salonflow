@@ -95,7 +95,38 @@ repo secret `DATABASE_URL`.
 4. Do **not** automate `db:migrate:mark-applied` — that is a one-time human
    baseline for hand-bootstrapped databases.
 
-## 5. Run the app
+## 5. Playwright end-to-end tests
+
+Requires a migrated local DB, `.env.local` with `SEED_*` credentials, and
+`EMAIL_MODE=log` (default outside production). Tests re-seed via global setup,
+start `next dev` on port 3000 (so `*.localhost` tenant Host resolution and
+`DEV_TENANT_SLUG` work), and write confirmation/verification emails to
+`tmp/outbox/`.
+
+```bash
+# first time only — installs Chromium for Playwright
+npx playwright install chromium
+
+npm run seed          # optional; global setup also seeds
+npm run test:e2e      # Playwright (workers=1); starts next dev itself
+```
+
+Coverage (`tests/e2e/`):
+
+1. Public booking → success + outbox confirmation email  
+2. Double-booking → second session lands on `/book/time?conflict=1`  
+3. Owner: login → add service → manual booking → cancel  
+4. Staff: login → own schedule only  
+5. Signup → verify via outbox link → dashboard  
+
+Screenshot walk (desktop 1280 + mobile 375) lands in `tmp/e2e-screenshots/`.
+HTML report: `tmp/playwright-report/` (`npx playwright show-report tmp/playwright-report`).
+
+Point `DEV_TENANT_SLUG` at `SEED_TENANT_SLUG` (or let the Playwright config
+override it) so apex `localhost` and `{slug}.localhost` resolve the seeded
+tenant.
+
+## 6. Run the app
 
 ```bash
 npm run dev

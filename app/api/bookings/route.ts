@@ -143,12 +143,15 @@ export async function POST(req: NextRequest) {
       salonZone: tenantZone,
     });
     if (!offered) {
+      // UX-03 / CON-01: treat "slot no longer offered" (booked, past, outside
+      // hours) as 409 so the booking widget redirects to /book/time?conflict=1
+      // instead of leaving the customer on confirm with a dead time.
       return NextResponse.json(
         {
           error:
             'That time is not available. Please choose another slot from the booking calendar.',
         },
-        { status: 400 }
+        { status: 409 }
       );
     }
 

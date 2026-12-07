@@ -34,8 +34,13 @@ yarn-error.log*
 .env*
 !.env.example
 
-# Local outbox for EMAIL_MODE=log
+# Local outbox for EMAIL_MODE=log + Playwright artifacts
 /tmp/outbox/
+/tmp/e2e-screenshots/
+/tmp/playwright-report/
+/tmp/playwright-output/
+/test-results/
+/playwright-report/
 
 # vercel
 .vercel

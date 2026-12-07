@@ -89,6 +89,7 @@ export type DashboardCustomersSection = {
   deleteClientConfirm: string;
   deleteClientHelp: string;
   optional: string;
+  cancel: string;
   backToClients: string;
 };
 
@@ -243,6 +244,7 @@ export const dashboardEn: DashboardSection = {
     deleteClientConfirm: "Delete this client and their notes? Bookings stay on the calendar with the name removed.",
     deleteClientHelp: "Notes can contain health details. Export and delete include those notes.",
     optional: "Optional",
+    cancel: "Cancel",
     backToClients: "All clients",
   },
   reports: {
@@ -391,6 +393,7 @@ export const dashboardNl: DashboardSection = {
     deleteClientConfirm: "Deze klant en de notities verwijderen? Afspraken blijven in de agenda staan, zonder naam.",
     deleteClientHelp: "Notities kunnen gezondheidsgegevens bevatten. Export en verwijderen nemen die notities mee.",
     optional: "Optioneel",
+    cancel: "Annuleren",
     backToClients: "Alle klanten",
   },
   reports: {

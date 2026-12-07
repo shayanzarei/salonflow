@@ -60,6 +60,9 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 - No business-type field on tenants, so one neutral set is used for every practice (en + nl via the locale cookie).
 - Verified: `studio-test-almere.localhost:3000` (empty template fields) shows “Book an appointment” in en and “Maak een afspraak” / “Diensten” / “Klaar om te boeken?” with `NEXT_LOCALE=nl`. Page text has no “Premium Beauty”, luxury treatments, or “Expert Stylists”.
 
+### BW-18: Client records and notes — IN PROGRESS (2026-12-07)
+- Notes can contain health data. Export and delete on the client page include those notes.
+
 ### BW-17: Flexible appointment start times — FIXED (2026-12-07)
 - Start times step by the salon's interval (default 15 minutes; or 30, 60, or the service length). A service buffer blocks the calendar after the appointment and stays inside working hours. It is not shown to clients. Owners can skip the buffer on a manual booking; a real overlap still conflicts.
 - Verified: Sportmassage (60 min) on `studio-test-almere.localhost:3000` for 8 Dec 2026 offers 9:15 and 9:30. After booking 9:30, 9:00, 9:15, 10:00 and 10:15 are taken and 10:30 is offered. The time grid is 4 columns at 1280px and 3 columns at 375px.

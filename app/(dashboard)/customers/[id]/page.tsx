@@ -1,4 +1,5 @@
 import ClientContactForm from "@/components/dashboard/ClientContactForm";
+import ClientPrivacyActions from "@/components/dashboard/ClientPrivacyActions";
 import ClientNotesPanel, {
   type ClientNoteItem,
 } from "@/components/dashboard/ClientNotesPanel";
@@ -123,6 +124,10 @@ export default async function CustomerDetailPage({
             ))}
           </ul>
         )}
+      </Card>
+
+      <Card variant="outlined">
+        <ClientPrivacyActions clientId={client.id} />
       </Card>
 
       <Card variant="outlined">

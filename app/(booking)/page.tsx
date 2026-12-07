@@ -14,6 +14,7 @@ import { getGoogleMapsSearchUrl } from "@/lib/maps";
 import { getServerLocale, getServerTranslations } from "@/lib/i18n/server";
 import { mergeProfessionalContent } from "@/lib/professional-template";
 import { canAccessPublicWebsite, getTenant } from "@/lib/tenant";
+import { isAdminWebsitePreview } from "@/lib/website-preview";
 import { normalizeWebsiteTemplate } from "@/lib/website-templates";
 import { isMainSiteHost } from "@/lib/main-site";
 import { autoDescription, autoTitle } from "@/lib/seo/auto-meta";
@@ -63,7 +64,8 @@ export async function generateMetadata(): Promise<Metadata> {
   // If the tenant exists but the public site is gated off (draft / expired
   // trial / suspended), emit a noindex tag. Browsers will still see it in
   // case our gate ever lets a request through, but Googlebot will skip.
-  if (!canAccessPublicWebsite(tenant)) {
+  const preview = await isAdminWebsitePreview(tenant.website_status, tenant.slug);
+  if (!canAccessPublicWebsite(tenant) && !preview) {
     return { title: "Not found", robots: { index: false, follow: false } };
   }
 
@@ -105,6 +107,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       images: ogImage ? [ogImage] : undefined,
     },
+    ...(preview ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -238,7 +241,11 @@ export default async function BookingHomePage({
   // (rather than redirect
   // to a "site coming soon" page) so search engines that crawl during a
   // suspension don't index a placeholder.
-  if (!canAccessPublicWebsite(tenant)) {
+  const adminPreview = await isAdminWebsitePreview(
+    tenant.website_status,
+    tenant.slug
+  );
+  if (!canAccessPublicWebsite(tenant) && !adminPreview) {
     notFound();
   }
 

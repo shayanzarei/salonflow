@@ -47,9 +47,8 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 - Verified: `studio-test-almere.localhost:3000` — no “Add a hero image”, no 0+/0.0 stats; empty reviews/gallery hidden; hero shows brand gradient + salon name. Seeded `lona` still shows Happy Clients when data exists. Screenshots `tmp/bill01-artifacts/bw07-*.png`.
 
 ### BW-08: Approval flow gives nobody the information they need
-- The owner gets no email when the site is submitted, approved or sent back to draft. Only the admin gets a WhatsApp on submit.
-- Admin can't preview a pending site ("Open live site" shows "coming soon").
-- No note field when moving back to draft, though the API accepts `website_review_note`.
+- Owner email on approve and on send-back, and the required draft note, were done in BW-01 (`ef97568`). Submit email is still to check.
+- Admin preview — FIXED (2026-12-07). Verified: on draft `shayanzareiy-teststrip.localhost:3000`, logged-out and owner `?preview=1` stay "Website coming soon". Admin `?preview=1` and the Preview site button (draft and pending) show the site, the bar "Preview — not public" (nl: "Voorbeeld — niet openbaar"), and `noindex, nofollow`.
 - Admin overview shows total salons, total bookings and "platform revenue" (the salons' booking revenue, not SoloHub's). It doesn't show pending approvals, trials ending, or SoloHub's own MRR.
 - Tenant list lacks trial end, paid/beta state and time waiting. Typo "Signuture" in the template filter.
 

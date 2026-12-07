@@ -61,6 +61,7 @@ export type WebsiteSection = {
   publicFooterAbout: string;
   publicTaglinePlaceholder: string;
   publicTeamStat: string;
+  previewBar: string;
 };
 
 export const websiteEn: WebsiteSection = {
@@ -142,6 +143,7 @@ export const websiteEn: WebsiteSection = {
     "Appointments, reminders, and a simple way for clients to book online.",
   publicTaglinePlaceholder: "What you help people with",
   publicTeamStat: "Team",
+  previewBar: "Preview — not public",
 };
 
 export const websiteNl: WebsiteSection = {
@@ -223,4 +225,5 @@ export const websiteNl: WebsiteSection = {
     "Afspraken, herinneringen, en een eenvoudige manier voor klanten om online te boeken.",
   publicTaglinePlaceholder: "Waarmee je mensen helpt",
   publicTeamStat: "Team",
+  previewBar: "Voorbeeld — niet openbaar",
 };

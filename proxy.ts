@@ -25,12 +25,26 @@ function isAlwaysAllowed(pathname: string) {
   return ALWAYS_ALLOWED.some((prefix) => pathname.startsWith(prefix));
 }
 
+/**
+ * Forward the request, and carry `?preview=` as a request header the
+ * booking layout can read. The inbound header is stripped first so a
+ * client cannot set it themselves. Authorization still happens in
+ * `isAdminWebsitePreview` (admin session or a signed token).
+ */
+function continueRequest(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  headers.delete("x-website-preview");
+  const preview = request.nextUrl.searchParams.get("preview");
+  if (preview) headers.set("x-website-preview", preview);
+  return NextResponse.next({ request: { headers } });
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Only gate dashboard routes — skip public/api/auth paths
   if (isAlwaysAllowed(pathname)) {
-    return NextResponse.next();
+    return continueRequest(request);
   }
 
   // Only enforce on dashboard (not admin, not public booking pages)
@@ -41,7 +55,7 @@ export async function proxy(request: NextRequest) {
     !pathname.startsWith("/favicon");
 
   if (!isDashboard) {
-    return NextResponse.next();
+    return continueRequest(request);
   }
 
   const token = await getToken({
@@ -51,11 +65,11 @@ export async function proxy(request: NextRequest) {
 
   // Not logged in → let NextAuth handle the redirect
   if (!token || token.isAdmin) {
-    return NextResponse.next();
+    return continueRequest(request);
   }
 
   const slug = token.slug as string | undefined;
-  if (!slug) return NextResponse.next();
+  if (!slug) return continueRequest(request);
 
   // Fetch tenant status — lightweight query (slug is indexed)
   const result = await pool.query(
@@ -71,10 +85,10 @@ export async function proxy(request: NextRequest) {
     website_status: string | null;
   } | undefined;
 
-  if (!tenant) return NextResponse.next();
+  if (!tenant) return continueRequest(request);
 
   if (hasBillingEntitlement(tenant)) {
-    return NextResponse.next();
+    return continueRequest(request);
   }
 
   // No live trial / paid sub — send owner to billing.

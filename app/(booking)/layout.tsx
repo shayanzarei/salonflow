@@ -1,7 +1,23 @@
 import { getServerTranslations } from "@/lib/i18n/server";
 import { canAccessPublicWebsite, getTenant } from "@/lib/tenant";
 import { isMainSiteHost } from "@/lib/main-site";
+import { isAdminWebsitePreview } from "@/lib/website-preview";
+import type { Metadata } from "next";
 import { headers } from "next/headers";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const hdr = await headers();
+  const host = hdr.get("x-forwarded-host") ?? hdr.get("host");
+  if (isMainSiteHost(host)) return {};
+
+  const tenant = await getTenant();
+  if (!tenant) return {};
+
+  const preview = await isAdminWebsitePreview(tenant.website_status, tenant.slug);
+  if (!preview) return {};
+
+  return { robots: { index: false, follow: false } };
+}
 
 export default async function BookingLayout({
   children,
@@ -15,7 +31,9 @@ export default async function BookingLayout({
   const tenant = await getTenant();
   if (!tenant) return <>{children}</>;
 
-  if (!canAccessPublicWebsite(tenant)) {
+  const preview = await isAdminWebsitePreview(tenant.website_status, tenant.slug);
+
+  if (!canAccessPublicWebsite(tenant) && !preview) {
     const { t } = await getServerTranslations();
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-3xl flex-col items-center justify-center px-4 text-center">
@@ -27,5 +45,18 @@ export default async function BookingLayout({
     );
   }
 
-  return <>{children}</>;
+  if (!preview) return <>{children}</>;
+
+  const { t } = await getServerTranslations();
+  return (
+    <>
+      <div
+        role="status"
+        className="sticky top-0 z-50 bg-amber-400 px-4 py-2 text-center text-sm font-semibold text-amber-950"
+      >
+        {t.website.previewBar}
+      </div>
+      {children}
+    </>
+  );
 }

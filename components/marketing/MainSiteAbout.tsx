@@ -58,13 +58,15 @@ export default function MainSiteAbout() {
                 </Link>
               </Button>
               <div className="flex items-center -space-x-2 px-6">
-                {/* Your Profile Image */}
+                {/* Your Profile Image — external host; next/image remote config not worth it for founder avatars */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="https://lh3.googleusercontent.com/a/ACg8ocIdY9K-5grmtCyN542fzz2HWDPJeIvL6NvpMs8k7aUqJOwGnKA=s288-c-no"
                   className="h-12 w-12 rounded-full border-2 border-white shadow-md z-20"
                   alt="Shayan Zarei"
                 />
                 {/* Her Profile Image */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="https://media.licdn.com/dms/image/v2/D4E03AQFWxq6hTS1UPA/profile-displayphoto-shrink_200_200/B4EZTIfdajGYAc-/0/1738530478335?e=1778112000&v=beta&t=uD8lxGIibO7-XFicbe3s46vwTYfValY04mWA2S5hnL8"
                   className="h-12 w-12 rounded-full border-2 border-white shadow-md z-10"

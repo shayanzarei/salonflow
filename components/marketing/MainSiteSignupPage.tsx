@@ -194,6 +194,8 @@ export default function MainSiteSignupPage() {
       <div className="mx-auto w-full max-w-2xl rounded-3xl border border-slate-100 bg-white/85 p-6 shadow-[0_25px_80px_-35px_rgba(15,23,42,0.35)] backdrop-blur-sm sm:p-8">
         <div className="mb-8 ">
           <Link href="/" className="mx-auto flex w-fit items-center gap-3">
+            {/* External blob logo URL — keep <img> to avoid next/image remote-pattern coupling */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://6vgmy5o5gznqt4ax.public.blob.vercel-storage.com/uploads/solohub%20logo2%20%281%29.png"
               alt="SoloHub"

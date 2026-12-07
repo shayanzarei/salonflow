@@ -47,9 +47,6 @@ export function SettingsProfileForm({
 
   useEffect(() => {
     if (address.trim().length < 3) {
-      setAddressSuggestions([]);
-      setShowAddressSuggestions(false);
-      setAddressLoading(false);
       return;
     }
 
@@ -141,7 +138,15 @@ export function SettingsProfileForm({
                   type="text"
                   name="address"
                   value={address}
-                  onChange={(e) => setAddress(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setAddress(next);
+                    if (next.trim().length < 3) {
+                      setAddressSuggestions([]);
+                      setShowAddressSuggestions(false);
+                      setAddressLoading(false);
+                    }
+                  }}
                   onFocus={() => {
                     if (addressSuggestions.length > 0) setShowAddressSuggestions(true);
                   }}

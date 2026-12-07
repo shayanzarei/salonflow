@@ -13,7 +13,7 @@ export default async function StaffPortalPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect('/login');
 
-  const staffId = (session as any).staffId;
+  const staffId = session.staffId;
   if (!staffId) redirect('/dashboard');
 
   const [staffResult, bookingsResult] = await Promise.all([

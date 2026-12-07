@@ -4,6 +4,7 @@ import { Textarea } from "@/components/ds/Input";
 import { StarIcon } from "@/components/ui/Icons";
 import pool from "@/lib/db";
 import { getTenant } from "@/lib/tenant";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export default async function ReviewPage({
@@ -110,7 +111,7 @@ export default async function ReviewPage({
         <p style={{ fontSize: 16, color: "#888", margin: "0 0 32px" }}>
           Your feedback means a lot to us.
         </p>
-        <a
+        <Link
           href="/"
           style={{
             padding: "14px 36px",
@@ -123,7 +124,7 @@ export default async function ReviewPage({
           }}
         >
           Back to home
-        </a>
+        </Link>
       </div>
     );
   }

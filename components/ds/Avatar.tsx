@@ -44,6 +44,8 @@ export function Avatar({
       aria-label={name}
     >
       {src ? (
+        // Dynamic/external avatar URLs — next/image needs a configured remote pattern.
+        // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={name} className="h-full w-full object-cover" />
       ) : (
         <span>{initials}</span>

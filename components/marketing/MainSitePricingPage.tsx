@@ -13,7 +13,7 @@ import {
 import { useLocale } from "@/lib/i18n/context";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Button } from "../ds/Button";
 
 type ComparisonSection = {
@@ -55,13 +55,6 @@ export default function MainSitePricingPage({
   // unset) keeps the beta UI active. Default-on is intentional.
   const isBetaMode = process.env.NEXT_PUBLIC_BETA_MODE !== "false";
 
-  useEffect(() => {
-    const first = pricingFaqs[0]?.q ?? null;
-    setOpenFaq((prev) => {
-      const exists = pricingFaqs.some((item) => item.q === prev);
-      return exists ? prev : first;
-    });
-  }, [pricingFaqs]);
   const checkoutResult = searchParams.get("checkout");
   const showCheckoutSuccess =
     checkoutResult === "success" || checkoutResult === "succeeded";
@@ -204,7 +197,7 @@ export default function MainSitePricingPage({
             </div>
 
             <div className="grid w-full max-w-6xl grid-cols-1 gap-8 md:grid-cols-3">
-              {activePackages.map((plan, index) => {
+              {activePackages.map((plan) => {
                 const shownPrice = isAnnual
                   ? formatPrice(plan.annualPrice)
                   : formatPrice(plan.monthlyPrice);

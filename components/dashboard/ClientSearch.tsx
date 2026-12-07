@@ -19,8 +19,6 @@ export default function ClientSearch() {
 
   useEffect(() => {
     if (query.length < 2) {
-      setResults([]);
-      setShowDropdown(false);
       return;
     }
 
@@ -56,6 +54,9 @@ export default function ClientSearch() {
     setShowDropdown(false);
   }
 
+  const visibleResults = query.length < 2 ? [] : results;
+  const dropdownOpen = query.length >= 2 && showDropdown;
+
   return (
     <div className="space-y-4">
       {/* Name field with dropdown */}
@@ -66,15 +67,22 @@ export default function ClientSearch() {
           type="text"
           label="Client name"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            const next = e.target.value;
+            setQuery(next);
+            if (next.length < 2) {
+              setResults([]);
+              setShowDropdown(false);
+            }
+          }}
           required
           placeholder="Search existing clients or type a new name"
           autoComplete="off"
         />
 
-        {showDropdown && (
+        {dropdownOpen && (
           <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border border-ink-200 bg-ink-0 shadow-lg">
-            {results.map((client) => (
+            {visibleResults.map((client) => (
               <button
                 key={client.client_email}
                 type="button"

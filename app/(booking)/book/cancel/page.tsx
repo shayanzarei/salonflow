@@ -8,6 +8,7 @@ import {
   DEFAULT_FALLBACK_TIMEZONE,
   isValidIanaTimezone,
 } from "@/lib/timezone";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export default async function CancelPage({
@@ -80,13 +81,13 @@ export default async function CancelPage({
         <p className="mb-8 text-center text-sm text-ink-500 sm:text-base">
           {c.alreadyBody}
         </p>
-        <a
+        <Link
           href="/"
           className="inline-flex min-h-12 items-center justify-center rounded-full px-8 py-3 text-sm font-semibold text-white no-underline sm:px-10 sm:text-[15px]"
           style={{ background: brand }}
         >
           {t.booking.success.backToHome}
-        </a>
+        </Link>
       </div>
     );
   }
@@ -318,12 +319,12 @@ export default async function CancelPage({
       </div>
 
       <div className="mb-5 flex w-full max-w-md flex-col gap-3 sm:mb-6 sm:flex-row sm:gap-3">
-        <a
+        <Link
           href="/"
           className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border border-ink-200 bg-white px-4 py-3 text-center text-sm font-semibold text-ink-700 no-underline sm:text-[15px]"
         >
           {c.keepAppointment}
-        </a>
+        </Link>
         <form action="/api/bookings/cancel" method="POST" className="flex-1">
           <input type="hidden" name="booking_id" value={booking} />
           <input type="hidden" name="token" value={token} />

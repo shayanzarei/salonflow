@@ -95,21 +95,21 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.tenantId = (user as any).tenantId;
-        token.slug = (user as any).slug;
-        token.isAdmin = Boolean((user as any).isAdmin);
-        token.isStaff = Boolean((user as any).isStaff);
-        token.staffId = (user as any).staffId ?? null;
+        token.tenantId = user.tenantId;
+        token.slug = user.slug;
+        token.isAdmin = Boolean(user.isAdmin);
+        token.isStaff = Boolean(user.isStaff);
+        token.staffId = user.staffId ?? null;
       }
       return token;
     },
     async session({ session, token }) {
       if (token) {
-        (session as any).tenantId = token.tenantId;
-        (session as any).slug = token.slug;
-        (session as any).isAdmin = token.isAdmin;
-        (session as any).isStaff = token.isStaff;
-        (session as any).staffId = token.staffId;
+        session.tenantId = token.tenantId;
+        session.slug = token.slug;
+        session.isAdmin = Boolean(token.isAdmin);
+        session.isStaff = Boolean(token.isStaff);
+        session.staffId = token.staffId ?? null;
       }
       return session;
     },

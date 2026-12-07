@@ -42,64 +42,37 @@ interface Activity {
   created_at: string;
 }
 
-export default function StaffTabs({
-  staffId,
-  staffName,
-  staffEmail,
-  hasPortal,
-  upcomingBookings,
-  pastBookings,
+const STATUS_VARIANT: Record<string, "success" | "warning" | "danger"> = {
+  confirmed: "success",
+  pending: "warning",
+  cancelled: "danger",
+};
+
+const STATUS_ICON: Record<string, string> = {
+  confirmed: "✓",
+  pending: "⏳",
+  cancelled: "✕",
+};
+
+function BookingTable({
+  bookings,
   brand,
-  activity,
-  workingHours,
   tenantZone,
 }: {
-  staffId: string;
-  staffName: string;
-  staffEmail: string;
-  hasPortal: boolean;
-  upcomingBookings: Booking[];
-  pastBookings: Booking[];
+  bookings: Booking[];
   brand: string;
-  activity: Activity[];
-  workingHours: DayHours[];
-  /** Salon's IANA zone — every booking time must render against it. */
   tenantZone: string;
 }) {
-  const [activeTab, setActiveTab] = useState<
-    "upcoming" | "past" | "portal" | "hours"
-  >("upcoming");
-
-  const tabs = [
-    { id: "upcoming", label: "Upcoming" },
-    { id: "past", label: "Past" },
-    { id: "hours", label: "Working Hours" },
-    { id: "portal", label: "Portal Access" },
-  ];
-
-  const statusVariant: Record<string, "success" | "warning" | "danger"> = {
-    confirmed: "success",
-    pending: "warning",
-    cancelled: "danger",
-  };
-
-  const statusIcon: Record<string, string> = {
-    confirmed: "✓",
-    pending: "⏳",
-    cancelled: "✕",
-  };
-
-  function BookingTable({ bookings }: { bookings: Booking[] }) {
-    if (bookings.length === 0) {
-      return (
-        <div className="px-6 py-12 text-center text-body-sm text-ink-400">
-          No appointments found.
-        </div>
-      );
-    }
-
+  if (bookings.length === 0) {
     return (
-      <div className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
+      <div className="px-6 py-12 text-center text-body-sm text-ink-400">
+        No appointments found.
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
       <Table className="min-w-[720px]">
         <thead>
           <THeadRow>
@@ -112,8 +85,8 @@ export default function StaffTabs({
         </thead>
         <tbody>
           {bookings.map((booking) => {
-            const variant = statusVariant[booking.status] ?? "success";
-            const icon = statusIcon[booking.status] ?? "✓";
+            const variant = STATUS_VARIANT[booking.status] ?? "success";
+            const icon = STATUS_ICON[booking.status] ?? "✓";
             return (
               <TBodyRow key={booking.id} interactive={false}>
                 <TD>
@@ -179,9 +152,44 @@ export default function StaffTabs({
           })}
         </tbody>
       </Table>
-      </div>
-    );
-  }
+    </div>
+  );
+}
+
+export default function StaffTabs({
+  staffId,
+  staffName,
+  staffEmail,
+  hasPortal,
+  upcomingBookings,
+  pastBookings,
+  brand,
+  activity,
+  workingHours,
+  tenantZone,
+}: {
+  staffId: string;
+  staffName: string;
+  staffEmail: string;
+  hasPortal: boolean;
+  upcomingBookings: Booking[];
+  pastBookings: Booking[];
+  brand: string;
+  activity: Activity[];
+  workingHours: DayHours[];
+  /** Salon's IANA zone — every booking time must render against it. */
+  tenantZone: string;
+}) {
+  const [activeTab, setActiveTab] = useState<
+    "upcoming" | "past" | "portal" | "hours"
+  >("upcoming");
+
+  const tabs = [
+    { id: "upcoming", label: "Upcoming" },
+    { id: "past", label: "Past" },
+    { id: "hours", label: "Working Hours" },
+    { id: "portal", label: "Portal Access" },
+  ];
 
   return (
     <div className="min-w-0">
@@ -228,13 +236,21 @@ export default function StaffTabs({
               Export List
             </button>
           </div>
-          <BookingTable bookings={upcomingBookings} />
+          <BookingTable
+            bookings={upcomingBookings}
+            brand={brand}
+            tenantZone={tenantZone}
+          />
         </div>
       )}
 
       {activeTab === "past" && (
         <div className="overflow-hidden rounded-lg border border-ink-200 bg-ink-0">
-          <BookingTable bookings={pastBookings} />
+          <BookingTable
+            bookings={pastBookings}
+            brand={brand}
+            tenantZone={tenantZone}
+          />
         </div>
       )}
 

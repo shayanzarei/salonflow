@@ -19,7 +19,10 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.redirect(new URL("/bookings", req.url));
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Internal server error" },
+      { status: 500 }
+    );
   }
 }

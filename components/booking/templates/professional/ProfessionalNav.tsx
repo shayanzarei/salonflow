@@ -1,6 +1,7 @@
 "use client";
 
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import Link from "next/link";
 import { useState } from "react";
 
 export interface ProfessionalNavLink {
@@ -79,7 +80,7 @@ export function ProfessionalNav({
           </div>
 
           {/* Center: wordmark */}
-          <a href="/" className="flex shrink-0 flex-col items-center gap-1 no-underline">
+          <Link href="/" className="flex shrink-0 flex-col items-center gap-1 no-underline">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={logoUrl} alt={salonName} className="h-12 w-auto object-contain sm:h-14" />
@@ -96,7 +97,7 @@ export function ProfessionalNav({
                 {tagline}
               </span>
             )}
-          </a>
+          </Link>
 
           {/* Right: book CTA (desktop) */}
           <div className="flex flex-1 items-center justify-end">

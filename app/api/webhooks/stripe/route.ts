@@ -83,11 +83,10 @@ export async function POST(request: Request) {
       webhookSecret
     );
 
-    let insertedLog = false;
     if (LOGGED_TYPES.has(event.type)) {
-      insertedLog = await insertStripePaymentLog(stripeEventToPaymentLog(event));
+      await insertStripePaymentLog(stripeEventToPaymentLog(event));
     } else if (shouldLogStripeEventSummary(event.type)) {
-      insertedLog = await insertStripePaymentLog({
+      await insertStripePaymentLog({
         source: "webhook",
         event_type: event.type,
         stripe_event_id: event.id,

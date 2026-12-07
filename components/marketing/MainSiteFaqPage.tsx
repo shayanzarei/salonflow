@@ -5,7 +5,7 @@ import MainSiteFooter from "@/components/marketing/MainSiteFooter";
 import MainSiteHeader from "@/components/marketing/MainSiteHeader";
 import { ChevronDownIcon } from "@/components/ui/Icons";
 import { useLocale } from "@/lib/i18n/context";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export default function MainSiteFaqPage() {
   const { t } = useLocale();
@@ -14,16 +14,6 @@ export default function MainSiteFaqPage() {
   const [openFaq, setOpenFaq] = useState<string | null>(
     () => faqSections[0]?.items[0]?.q ?? null
   );
-
-  useEffect(() => {
-    const first = faqSections[0]?.items[0]?.q ?? null;
-    setOpenFaq((prev) => {
-      const exists = faqSections.some((s) =>
-        s.items.some((item) => item.q === prev)
-      );
-      return exists ? prev : first;
-    });
-  }, [faqSections]);
 
   return (
     <div className="min-h-screen bg-[#f8fcff] text-slate-900">

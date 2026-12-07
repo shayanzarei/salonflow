@@ -26,9 +26,10 @@ interface Staff {
 }
 
 interface Client {
-  client_name: string;
-  client_email: string;
-  client_phone: string | null;
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
 }
 
 interface AvailabilitySlot {
@@ -91,15 +92,15 @@ export default function AddBookingForm({
     }
     const res = await fetch(`/api/clients/search?q=${encodeURIComponent(q)}`);
     const data = await res.json();
-    setSearchResults(data);
-    setShowDropdown(data.length > 0);
+    setSearchResults(Array.isArray(data) ? data : []);
+    setShowDropdown(Array.isArray(data) && data.length > 0);
   }
 
   function selectClient(client: Client) {
-    setClientName(client.client_name);
-    setClientEmail(client.client_email);
-    setClientPhone(client.client_phone ?? "");
-    setSearchQuery(client.client_name);
+    setClientName(client.name);
+    setClientEmail(client.email ?? "");
+    setClientPhone(client.phone ?? "");
+    setSearchQuery(client.name);
     setShowDropdown(false);
   }
 
@@ -246,23 +247,23 @@ export default function AddBookingForm({
                   <div className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-md border border-ink-200 bg-ink-0 shadow-lg">
                     {searchResults.map((client) => (
                       <button
-                        key={client.client_email}
+                        key={client.id}
                         type="button"
                         onClick={() => selectClient(client)}
                         className="flex w-full cursor-pointer items-center gap-2.5 border-0 border-b border-ink-100 bg-ink-0 px-4 py-3 text-left last:border-b-0 hover:bg-ink-50"
                       >
                         <Avatar
-                          name={client.client_name}
+                          name={client.name}
                           size="sm"
                           className="text-xs text-white"
                           style={{ background: brand }}
                         />
                         <div>
                           <p className="text-body-sm font-medium text-ink-900">
-                            {client.client_name}
+                            {client.name}
                           </p>
                           <p className="text-caption text-ink-400">
-                            {client.client_email}
+                            {client.email}
                           </p>
                         </div>
                       </button>

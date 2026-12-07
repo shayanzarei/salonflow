@@ -1,3 +1,4 @@
+import { findOrCreateClient } from "@/lib/clients";
 import {
   findConflictingBooking,
   isExclusionViolation,
@@ -132,17 +133,25 @@ export async function POST(req: NextRequest) {
     // migration 017 and lib/conflict-check.ts. SQLSTATE 23P01 → 409 keeps the
     // shape identical to the application-level conflict response above.
     let booking;
+    const db = await pool.connect();
     try {
-      const result = await pool.query(
+      await db.query("BEGIN");
+      const salonClient = await findOrCreateClient(db, tenant_id, {
+        name: client_name,
+        email: client_email,
+        phone: normalizedPhone,
+      });
+      const result = await db.query(
         `INSERT INTO bookings
-          (tenant_id, service_id, staff_id, client_name, client_email, client_phone,
+          (tenant_id, service_id, staff_id, client_id, client_name, client_email, client_phone,
            booking_start_utc, booking_end_utc, provider_iana_timezone, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING *`,
         [
           tenant_id,
           service_id,
           staff_id,
+          salonClient.id,
           client_name,
           client_email,
           normalizedPhone,
@@ -153,7 +162,9 @@ export async function POST(req: NextRequest) {
         ]
       );
       booking = result.rows[0];
+      await db.query("COMMIT");
     } catch (err) {
+      await db.query("ROLLBACK");
       if (isExclusionViolation(err)) {
         return NextResponse.json(
           { error: "This staff member was just booked at that time. Please choose another." },
@@ -161,6 +172,8 @@ export async function POST(req: NextRequest) {
         );
       }
       throw err;
+    } finally {
+      db.release();
     }
     const bookingId = booking.id as string;
 

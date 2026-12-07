@@ -85,8 +85,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Same predicate as canAccessPublicWebsite() in lib/tenant-access.ts:
   //   website_status = 'published'
-  //   AND (active + paid stripe sub OR valid trial)
-  // We do this in SQL so we don't materialise every tenant in node memory.
+  //   AND not suspended
+  //   AND (paid sub OR valid trial OR beta access for published)
+  // BETA_MODE matches isBetaModeEnabled(): on unless explicitly "false".
+  const betaMode = process.env.BETA_MODE !== "false";
   const tenantsRes = await pool.query(
     `SELECT slug, COALESCE(created_at, NOW()) AS last_modified
        FROM tenants
@@ -99,8 +101,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
            OR (tenant_status = 'trial'
                  AND trial_ends_at IS NOT NULL
                  AND trial_ends_at > NOW())
+           OR ($1::boolean = true)
          )
-       ORDER BY slug`
+       ORDER BY slug`,
+    [betaMode]
   );
 
   const tenantEntries: MetadataRoute.Sitemap = tenantsRes.rows.map((row) => ({

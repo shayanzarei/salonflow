@@ -76,5 +76,7 @@ export async function getTenant(): Promise<Tenant | null> {
 
 export {
   canAccessPublicWebsite,
+  hasBetaAccess,
   hasBillingEntitlement,
+  isBetaModeEnabled,
 } from "@/lib/tenant-access";

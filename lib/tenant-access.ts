@@ -1,28 +1,48 @@
 /**
- * BILL-01 — single entitlement helpers for public site + dashboard gating.
+ * Single entitlement helpers for public site + dashboard gating.
  *
  * Public site access requires website_status === "published" AND a live
- * billing entitlement (valid trial XOR active paid subscription).
+ * billing entitlement (valid trial XOR paid subscription XOR beta access).
  *
- * website_status is controlled by admin approval; tenant_status / Stripe
- * subscription are controlled by Stripe webhook + provisioning (and the
- * optional admin lifecycle override).
+ * BW-02: while BETA_MODE is on, an admin-approved (published) tenant keeps
+ * access after trial_ends_at. Unapproved tenants still expire.
  */
 
 export type BillingEntitlementTenant = {
   tenant_status: string;
   trial_ends_at: string | Date | null;
   stripe_subscription_id?: string | null;
+  /** Required for BW-02 beta access (published = admin-approved). */
+  website_status?: string | null;
 };
 
 export type PublicWebsiteTenant = BillingEntitlementTenant & {
   website_status: string;
 };
 
-/** Trial still open, or active with a paid Stripe subscription id. */
+/**
+ * Beta is on unless BETA_MODE is explicitly "false"
+ * (same convention as /api/stripe/checkout).
+ */
+export function isBetaModeEnabled(
+  env: NodeJS.ProcessEnv = process.env
+): boolean {
+  return env.BETA_MODE !== "false";
+}
+
+/** Admin-approved site during private beta → keep access after trial ends. */
+export function hasBetaAccess(
+  tenant: Pick<BillingEntitlementTenant, "website_status">,
+  betaMode: boolean = isBetaModeEnabled()
+): boolean {
+  return betaMode && tenant.website_status === "published";
+}
+
+/** Trial still open, or active with a paid Stripe subscription id, or beta access. */
 export function hasBillingEntitlement(
   tenant: BillingEntitlementTenant,
-  now: Date = new Date()
+  now: Date = new Date(),
+  opts?: { betaMode?: boolean }
 ): boolean {
   if (tenant.tenant_status === "suspended") {
     return false;
@@ -34,7 +54,14 @@ export function hasBillingEntitlement(
   }
 
   if (tenant.tenant_status === "trial" && tenant.trial_ends_at) {
-    return new Date(tenant.trial_ends_at).getTime() > now.getTime();
+    if (new Date(tenant.trial_ends_at).getTime() > now.getTime()) {
+      return true;
+    }
+  }
+
+  const betaMode = opts?.betaMode ?? isBetaModeEnabled();
+  if (hasBetaAccess(tenant, betaMode)) {
+    return true;
   }
 
   return false;
@@ -46,12 +73,13 @@ export function hasBillingEntitlement(
  */
 export function canAccessPublicWebsite(
   tenant: PublicWebsiteTenant,
-  now: Date = new Date()
+  now: Date = new Date(),
+  opts?: { betaMode?: boolean }
 ): boolean {
   if (tenant.website_status !== "published") {
     return false;
   }
-  return hasBillingEntitlement(tenant, now);
+  return hasBillingEntitlement(tenant, now, opts);
 }
 
 /** Minimum remaining trial length granted on website approval (BILL-01). */

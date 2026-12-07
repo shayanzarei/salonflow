@@ -16,10 +16,8 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 ### BW-01: Approving a trial business hides its site and locks the owner out — FIXED (2026-12-07)
 - Repro re-run: signup → setup → publish → admin approve → `tenant_status=trial` / `website_status=published`; public site 200 (`BW01 Salon … — Book online in Amsterdam`); owner lands on `/dashboard` (not billing). Admin copy no longer says publishing promotes trial to active. Proof: `tmp/bill01-artifacts/bw01-public-live.png`, `bw01-owner-dashboard.png`.
 
-### BW-02: During private beta, a trial ending locks a business out with no way to pay
-- `BETA_MODE=true` blocks Stripe checkout (503), and the billing page says "Paid plans aren't open yet. Keep using everything for free".
-- Trial expiry still removes access to the dashboard and public site after 14 days. A test business's booking site would go offline with nothing they can do.
-- Fix (decision needed, default proposed): while `BETA_MODE` is on, tenants approved by the admin keep access after the trial ends. The admin sees them flagged as "beta access". The trial-ending emails don't threaten lockout.
+### BW-02: During private beta, a trial ending locks a business out with no way to pay — FIXED (2026-12-07)
+- Verified: approved + `trial_ends_at` past → public 200 + owner `/dashboard`; unapproved expired → `/settings/billing?expired=1`; admin list shows "Beta access"; entitlement helper tests cover beta on/off.
 
 ### BW-03: Billing page shows contradictory states at once
 - Approved trial owner: "You're on the private beta, free" + "Your free trial has ended" + "14 days left in your free trial", all on one screen.

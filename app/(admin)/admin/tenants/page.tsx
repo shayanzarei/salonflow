@@ -10,6 +10,7 @@ import {
 } from "@/components/ds/Table";
 import { EyeIcon, PlusIcon } from "@/components/ui/Icons";
 import pool from "@/lib/db";
+import { hasBetaAccess, isBetaModeEnabled } from "@/lib/tenant-access";
 import Link from "next/link";
 
 type QueryParams = {
@@ -117,6 +118,7 @@ export default async function AdminTenantsPage({
   );
 
   const tenants = result.rows;
+  const betaMode = isBetaModeEnabled();
 
   return (
     <div className="min-w-0">
@@ -221,6 +223,16 @@ export default async function AdminTenantsPage({
                           <span className="pl-3 text-[11px] font-normal text-amber-700">
                             {formatWaitingFor(tenant.website_review_submitted_at) ??
                               "waiting"}
+                          </span>
+                        ) : null}
+                        {hasBetaAccess(
+                          { website_status: tenant.website_status },
+                          betaMode
+                        ) ? (
+                          <span className="pl-3">
+                            <Badge variant="brand" className="normal-case">
+                              Beta access
+                            </Badge>
                           </span>
                         ) : null}
                       </span>

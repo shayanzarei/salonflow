@@ -59,7 +59,8 @@ export async function proxy(request: NextRequest) {
 
   // Fetch tenant status — lightweight query (slug is indexed)
   const result = await pool.query(
-    `SELECT tenant_status, trial_ends_at, stripe_subscription_id FROM tenants WHERE slug = $1`,
+    `SELECT tenant_status, trial_ends_at, stripe_subscription_id, website_status
+       FROM tenants WHERE slug = $1`,
     [slug]
   );
 
@@ -67,6 +68,7 @@ export async function proxy(request: NextRequest) {
     tenant_status: string;
     trial_ends_at: string | null;
     stripe_subscription_id: string | null;
+    website_status: string | null;
   } | undefined;
 
   if (!tenant) return NextResponse.next();

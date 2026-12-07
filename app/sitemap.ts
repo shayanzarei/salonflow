@@ -42,6 +42,7 @@ const TENANT_PUBLIC_PATHS = [
   "/faq",
   "/pricing",
   "/privacy",
+  "/terms",
 ] as const;
 
 // Same list of pages on the main marketing host. We could vary these per
@@ -54,6 +55,7 @@ const MAIN_SITE_PATHS = [
   "/faq",
   "/pricing",
   "/privacy",
+  "/terms",
 ] as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

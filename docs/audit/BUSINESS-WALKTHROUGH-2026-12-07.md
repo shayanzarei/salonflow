@@ -25,10 +25,8 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 ### BW-04: Claims the product or company cannot back up — FIXED (2026-12-07)
 - Verified: `/`, `/signup`, `/login`, `/pricing`, `/contact`, `/book-demo` pages show none of the old claims (Playwright body scan). Pricing comparison hides custom domain / SLA / account manager. Leftover admin entitlement labels kept in `config/packages.ts` for ops only.
 
-### BW-05: Dead links
-- `/terms` returns 404, but it is linked from the footer and the signup terms checkbox.
-- `/blog` returns 404, linked from the footer.
-- Dashboard "Help & Support" links to `/`, which redirects a logged-in owner back into the app, so it leads nowhere.
+### BW-05: Dead links — FIXED (2026-12-07)
+- Verified: `/terms` 200 (draft placeholders); footer blog link removed; signup terms → `/terms`; dashboard Help → `/contact` 200. Other crawl note: footer social icons still `href="#"`.
 
 ### BW-06: Demo booking shows fake data and accepts past times
 - `/book-demo/confirmation` shows a hardcoded "Monday, October 16, 2023, 11:30 AM" instead of the booked slot.

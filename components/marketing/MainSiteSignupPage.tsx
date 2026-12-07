@@ -333,7 +333,7 @@ export default function MainSiteSignupPage() {
             <span className="text-sm leading-relaxed text-ink-500">
               {a.signupAgreePrefix}{" "}
               <Link
-                href="/privacy"
+                href="/terms"
                 className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2"
               >
                 {a.signupTerms}

@@ -72,18 +72,18 @@ export default function MainSiteFooter() {
           <ul className="space-y-3 text-sm text-slate-500">
             <li>
               <Link
-                href="/blog"
-                className="transition-colors hover:text-brand-700"
-              >
-                {f.blog}
-              </Link>
-            </li>
-            <li>
-              <Link
                 href="/faq"
                 className="transition-colors hover:text-brand-700"
               >
                 {f.faqs}
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/contact"
+                className="transition-colors hover:text-brand-700"
+              >
+                {f.contact}
               </Link>
             </li>
           </ul>

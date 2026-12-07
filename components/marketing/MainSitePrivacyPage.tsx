@@ -1,5 +1,10 @@
  "use client";
 
+/**
+ * DRAFT — needs owner review.
+ * Privacy copy should be checked by the owner / counsel before go-live.
+ */
+
 import { Button } from "@/components/ds/Button";
 import { Input } from "@/components/ds/Input";
 import MainSiteFooter from "@/components/marketing/MainSiteFooter";

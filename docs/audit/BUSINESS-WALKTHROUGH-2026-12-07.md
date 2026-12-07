@@ -31,10 +31,8 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 ### BW-06: Demo booking shows fake data and accepts past times — FIXED (2026-12-07)
 - Verified: confirmation shows real date/time + Jitsi label; GET marks today’s past slots unavailable; POST `09:00` today → 400. Screenshot `tmp/bill01-artifacts/bw06-confirmation.png`.
 
-### BW-07: Public salon site shows setup leftovers to customers
-- "Add a hero image in settings" is rendered in the public hero when no image is set.
-- "0+ happy clients", "0.0 average rating", "1+ years experience" for a new business.
-- Fix: neutral fallback hero with no instruction text; hide zero/empty stats and empty sections.
+### BW-07: Public salon site shows setup leftovers to customers — FIXED (2026-12-07)
+- Verified: `studio-test-almere.localhost:3000` — no “Add a hero image”, no 0+/0.0 stats; empty reviews/gallery hidden; hero shows brand gradient + salon name. Seeded `lona` still shows Happy Clients when data exists. Screenshots `tmp/bill01-artifacts/bw07-*.png`.
 
 ### BW-08: Approval flow gives nobody the information they need
 - The owner gets no email when the site is submitted, approved or sent back to draft. Only the admin gets a WhatsApp on submit.

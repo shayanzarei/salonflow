@@ -308,11 +308,11 @@ export default async function BookingHomePage({
     tenant.iana_timezone && isValidIanaTimezone(tenant.iana_timezone)
       ? tenant.iana_timezone
       : DEFAULT_FALLBACK_TIMEZONE;
-  const yearsExperience = Math.max(
-    1,
-    new Date().getFullYear() -
-      new Date(tenant.business_started_at ?? tenant.created_at).getFullYear()
-  );
+  const startedAt = tenant.business_started_at ?? tenant.created_at;
+  const yearsExperienceRaw = startedAt
+    ? new Date().getFullYear() - new Date(startedAt).getFullYear()
+    : 0;
+  const yearsExperience = yearsExperienceRaw > 0 ? yearsExperienceRaw : 0;
   const priorityServiceIds = services
     .slice()
     .sort((a, b) => a.duration_mins - b.duration_mins)
@@ -552,7 +552,16 @@ export default async function BookingHomePage({
             </div>
 
             <div className="relative min-h-0 w-full">
-              <div className="flex min-h-[220px] h-[min(70vw,340px)] items-center justify-center overflow-hidden rounded-2xl bg-[#f3f0ed] sm:min-h-[280px] sm:h-[360px] md:h-[400px] lg:h-[420px]">
+              <div
+                className="relative flex min-h-[220px] h-[min(70vw,340px)] items-center justify-center overflow-hidden rounded-2xl sm:min-h-[280px] sm:h-[360px] md:h-[400px] lg:h-[420px]"
+                style={
+                  tenant.hero_image_url
+                    ? undefined
+                    : {
+                        background: `linear-gradient(145deg, ${brand} 0%, #1f2937 100%)`,
+                      }
+                }
+              >
                 {tenant.hero_image_url ? (
                   // Tenant-uploaded blob URL; next/image remote patterns vary per deploy.
                   // eslint-disable-next-line @next/next/no-img-element
@@ -562,8 +571,8 @@ export default async function BookingHomePage({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <p className="px-4 text-center text-sm text-[#B8A898]">
-                    Add a hero image in settings
+                  <p className="px-6 text-center text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                    {tenant.name}
                   </p>
                 )}
               </div>
@@ -591,31 +600,60 @@ export default async function BookingHomePage({
         </section>
       )}
 
-      {/* Stats bar — stacked rows on xs; 2×2 sm; 4-col md+ */}
-      <div className="border-y border-ink-100 bg-white py-4 sm:py-8 md:py-10">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
-          <div className="flex flex-col divide-y divide-ink-100 sm:grid sm:grid-cols-2 sm:divide-y-0 sm:gap-x-8 sm:gap-y-10 sm:text-center md:grid-cols-4 md:gap-x-0 md:gap-y-0">
-            {[
-              { value: `${yearsExperience}+`, label: "Years Experience" },
-              { value: `${totalClients.toLocaleString()}+`, label: "Happy Clients" },
-              { value: totalReviews > 0 ? avgRating.toFixed(1) : "0.0", label: "Average Rating" },
-              { value: `${staffList.length}`, label: "Expert Stylists" },
-            ].map((stat, i) => (
+      {/* Stats bar — only non-empty stats (BW-07) */}
+      {(() => {
+        const stats = [
+          yearsExperience > 0
+            ? { value: `${yearsExperience}+`, label: "Years Experience" }
+            : null,
+          totalClients > 0
+            ? {
+                value: `${totalClients.toLocaleString()}+`,
+                label: "Happy Clients",
+              }
+            : null,
+          totalReviews > 0
+            ? { value: avgRating.toFixed(1), label: "Average Rating" }
+            : null,
+          staffList.length > 0
+            ? { value: `${staffList.length}`, label: "Expert Stylists" }
+            : null,
+        ].filter(Boolean) as { value: string; label: string }[];
+        if (stats.length === 0) return null;
+        return (
+          <div className="border-y border-ink-100 bg-white py-4 sm:py-8 md:py-10">
+            <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
               <div
-                key={stat.label}
-                className={`flex min-w-0 items-center justify-between gap-4 py-4 sm:flex-col sm:justify-start sm:gap-2 sm:py-0 md:px-5 lg:px-6 ${i < 3 ? "md:border-r md:border-ink-100" : ""}`}
+                className={`flex flex-col divide-y divide-ink-100 sm:grid sm:divide-y-0 sm:gap-x-8 sm:gap-y-10 sm:text-center md:gap-x-0 md:gap-y-0 ${
+                  stats.length === 1
+                    ? "sm:grid-cols-1"
+                    : stats.length === 2
+                      ? "sm:grid-cols-2"
+                      : stats.length === 3
+                        ? "sm:grid-cols-3"
+                        : "sm:grid-cols-2 md:grid-cols-4"
+                }`}
               >
-                <p className="shrink-0 text-3xl font-bold tabular-nums tracking-tight text-ink-900 sm:mb-0 sm:text-3xl md:text-4xl">
-                  {stat.value}
-                </p>
-                <p className="max-w-[min(100%,11rem)] text-right text-[11px] font-medium uppercase leading-snug tracking-wide text-ink-500 sm:max-w-none sm:text-center sm:text-xs md:text-[12px] md:tracking-[0.08em]">
-                  {stat.label}
-                </p>
+                {stats.map((stat, i) => (
+                  <div
+                    key={stat.label}
+                    className={`flex min-w-0 items-center justify-between gap-4 py-4 sm:flex-col sm:justify-start sm:gap-2 sm:py-0 md:px-5 lg:px-6 ${
+                      i < stats.length - 1 ? "md:border-r md:border-ink-100" : ""
+                    }`}
+                  >
+                    <p className="shrink-0 text-3xl font-bold tabular-nums tracking-tight text-ink-900 sm:mb-0 sm:text-3xl md:text-4xl">
+                      {stat.value}
+                    </p>
+                    <p className="max-w-[min(100%,11rem)] text-right text-[11px] font-medium uppercase leading-snug tracking-wide text-ink-500 sm:max-w-none sm:text-center sm:text-xs md:text-[12px] md:tracking-[0.08em]">
+                      {stat.label}
+                    </p>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* Services */}
       {sections.section_services && services.length > 0 && (
@@ -928,7 +966,16 @@ export default async function BookingHomePage({
       {sections.section_about && tenant.about && (
         <section id="about" className="bg-[#fafafa] py-12 sm:py-16 md:py-24 lg:py-[100px]">
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 sm:gap-12 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-10 xl:gap-20">
-            <div className="order-2 flex min-h-[220px] items-center justify-center overflow-hidden rounded-2xl bg-[#f0ebe4] sm:min-h-[280px] lg:order-1 lg:min-h-[360px] lg:h-[400px]">
+            <div
+              className="order-2 flex min-h-[220px] items-center justify-center overflow-hidden rounded-2xl sm:min-h-[280px] lg:order-1 lg:min-h-[360px] lg:h-[400px]"
+              style={
+                tenant.about_image_url
+                  ? { background: "#f0ebe4" }
+                  : {
+                      background: `linear-gradient(160deg, ${brand}22 0%, #f0ebe4 100%)`,
+                    }
+              }
+            >
               {tenant.about_image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -936,9 +983,7 @@ export default async function BookingHomePage({
                   alt={`${tenant.name} salon`}
                   className="h-full w-full object-cover"
                 />
-              ) : (
-                <p className="text-sm text-[#B8A898]">Salon photo</p>
-              )}
+              ) : null}
             </div>
             <div className="order-1 min-w-0 lg:order-2">
               <p className="mb-3 text-xs font-medium uppercase tracking-[0.1em] text-ink-500">

@@ -141,9 +141,11 @@ export function demoBookingConfirmationEmail({
 }) {
   const end = new Date(scheduledFor.getTime() + durationMins * 60 * 1000);
   const focusLabel =
-    focusArea === "billing_invoicing"
-      ? "Billing & Invoicing Demo"
-      : "General Overview Demo";
+    focusArea === "reminders_reviews"
+      ? "Reminders & reviews demo"
+      : focusArea === "billing_invoicing"
+        ? "General demo"
+        : "General Overview Demo";
 
   const safeName = escapeHtml(firstName);
   const safeFocus = escapeHtml(focusLabel);

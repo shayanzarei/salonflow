@@ -56,3 +56,8 @@ next-env.d.ts
 # Local DB dumps / scratch
 /tmp/*.sql
 /tmp/*.dump
+/tmp/bill01-artifacts/
+/tmp/bill01-browser-walk.mjs
+
+# FUSE leftover files (do not commit)
+.fuse_hidden*

@@ -131,6 +131,18 @@ export default async function TenantEditorLayout({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            {tenant.website_status === "draft" ||
+            tenant.website_status === "pending_approval" ? (
+              <Button asChild variant="secondary" size="sm">
+                <Link
+                  href={`/api/admin/website-preview?slug=${encodeURIComponent(tenant.slug)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Preview site
+                </Link>
+              </Button>
+            ) : null}
             <Button asChild variant="primary" size="sm">
               <Link
                 href={`https://${tenant.slug}.solohub.nl`}

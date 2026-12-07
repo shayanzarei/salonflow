@@ -156,8 +156,8 @@ const faqSectionsEn: MarketingFaqSection[] = [
         a: "Yes. Our system sends reminders at 48h, 24h, and 2h before each appointment. For most users, preventing even one no-show per month covers the software cost.",
       },
       {
-        q: "Can I use my own custom domain for the website?",
-        a: "All plans include a free solohub.io subdomain. Our Pro plan lets you connect your own custom domain (for example, www.jouwsalon.nl) for a fully professional look.",
+        q: "Do I get my own booking website?",
+        a: "Every salon gets a free booking site at yourname.solohub.nl. Custom domains are not available yet.",
       },
     ],
   },
@@ -170,7 +170,7 @@ const faqSectionsEn: MarketingFaqSection[] = [
       },
       {
         q: "How do you handle data and privacy (AVG/GDPR)?",
-        a: "We take AVG compliance seriously. Personal data is hosted on secure EU servers (Frankfurt). We also provide a formal Data Processing Agreement (DPA/Verwerkersovereenkomst) in our terms.",
+        a: "We follow the AVG (GDPR). You can request a copy of your data or ask us to delete it via the contact page.",
       },
       {
         q: "What kind of support do you offer?",
@@ -240,8 +240,8 @@ const faqSectionsNl: MarketingFaqSection[] = [
         a: "Ja. We sturen herinneringen op 48u, 24u en 2u voor de afspraak. Voor veel gebruikers betaalt één voorkomen no-show al de software.",
       },
       {
-        q: "Kan ik een eigen domein voor de website gebruiken?",
-        a: "Alle pakketten bevatten een gratis solohub.io-subdomein. Met Pro koppel je je eigen domein (bijv. www.jouwsalon.nl).",
+        q: "Krijg ik een eigen boekingswebsite?",
+        a: "Elke salon krijgt een gratis boekingssite op jouwnaam.solohub.nl. Eigen domeinen zijn nog niet beschikbaar.",
       },
     ],
   },
@@ -253,8 +253,8 @@ const faqSectionsNl: MarketingFaqSection[] = [
         a: "SoloHub wordt in Nederland gebouwd voor de Nederlandse dienstverleningsmarkt. We zijn een pre-launch product in private bèta met de eerste salons; de juridische entiteit wordt opgericht voordat we betaalde abonnementen openstellen.",
       },
       {
-        q: "Hoe gaan jullie om met data en privacy (AVG)?",
-        a: "AVG nemen we serieus. Persoonsgegevens staan op beveiligde EU-servers (Frankfurt). In onze voorwaarden vind je een verwerkersovereenkomst.",
+        q: "Hoe gaan jullie om met data en privacy (AVG/GDPR)?",
+        a: "We volgen de AVG (GDPR). Je kunt een kopie van je gegevens opvragen of om verwijdering vragen via de contactpagina.",
       },
       {
         q: "Welke support bieden jullie?",
@@ -308,7 +308,7 @@ const pricingFaqsEn: MarketingFaqItem[] = [
   },
   {
     q: "Do I need to buy a separate domain for my website?",
-    a: "Every plan includes a free solohub.io subdomain. If your package includes custom domain support, you can connect your own brand domain too.",
+    a: "Every plan includes a free booking site at yourname.solohub.nl. Custom domains are not available yet.",
   },
   {
     q: "Is there really no fee for new clients?",
@@ -347,7 +347,7 @@ const pricingFaqsNl: MarketingFaqItem[] = [
   },
   {
     q: "Moet ik een apart domein kopen voor mijn website?",
-    a: "Elk pakket heeft een gratis solohub.io-subdomein. Ondersteunt je pakket een eigen domein, dan koppel je je merkdomein.",
+    a: "Elk pakket heeft een gratis boekingssite op jouwnaam.solohub.nl. Eigen domeinen zijn nog niet beschikbaar.",
   },
   {
     q: "Is er echt geen fee voor nieuwe klanten?",
@@ -427,7 +427,7 @@ export const marketingEn: MarketingSection = {
   contactPromiseBody:
     "We are a small, dedicated team based in the Netherlands. We aim to respond to all inquiries within 1 business day. Your success is our priority because your feedback directly drives our product roadmap.",
   contactAvgResponseLabel: "Average response time:",
-  contactAvgResponseValue: "Under 4 hours",
+  contactAvgResponseValue: "Usually within 1 working day",
   contactDirectTitle: "Direct Contact",
   contactWhatsAppTitle: "WhatsApp Chat",
   contactWhatsAppBody:
@@ -495,7 +495,7 @@ export const marketingEn: MarketingSection = {
   pricingCompareSubtitle: "Find the perfect plan for your business needs.",
   pricingTableFeature: "Feature",
   pricingFaqTitle: "Frequently Asked Questions",
-  pricingFaqSubtitle: "Everything you need to know about billing and plans.",
+  pricingFaqSubtitle: "Everything you need to know about plans.",
   pricingFaqs: pricingFaqsEn,
   aboutHeroBadge: "About SoloHub",
   aboutHeroTitle: "Built by specialists, for specialists.",
@@ -540,7 +540,7 @@ export const marketingNl: MarketingSection = {
   contactPromiseBody:
     "We zijn een klein, betrokken team in Nederland. We streven ernaar binnen 1 werkdag te reageren. Jouw succes stuurt onze roadmap.",
   contactAvgResponseLabel: "Gemiddelde responstijd:",
-  contactAvgResponseValue: "Binnen 4 uur",
+  contactAvgResponseValue: "Meestal binnen 1 werkdag",
   contactDirectTitle: "Direct contact",
   contactWhatsAppTitle: "WhatsApp-chat",
   contactWhatsAppBody:
@@ -556,7 +556,7 @@ export const marketingNl: MarketingSection = {
   contactTopicPlaceholder: "Kies een onderwerp...",
   contactTopicSales: "Salesvraag",
   contactTopicSupport: "Technische ondersteuning",
-  contactTopicBilling: "Facturatie",
+  contactTopicBilling: "Pakketten & account",
   contactTopicOther: "Anders",
   contactMessageLabel: "Bericht",
   contactMessagePlaceholder: "Vertel meer over je vraag...",
@@ -609,7 +609,7 @@ export const marketingNl: MarketingSection = {
   pricingCompareSubtitle: "Vind het pakket dat bij je bedrijf past.",
   pricingTableFeature: "Functie",
   pricingFaqTitle: "Veelgestelde vragen",
-  pricingFaqSubtitle: "Alles over facturatie en pakketten.",
+  pricingFaqSubtitle: "Alles over pakketten.",
   pricingFaqs: pricingFaqsNl,
   aboutHeroBadge: "Over SoloHub",
   aboutHeroTitle: "Gebouwd door specialisten, voor specialisten.",

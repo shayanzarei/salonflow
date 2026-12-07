@@ -1,18 +1,16 @@
 import pool from "@/lib/db";
+import { trialBetaContinueEmail } from "@/lib/emails/trial-beta";
 import { trialWarningEmail, trialExpiredEmail } from "@/lib/emails/trial-expiry";
 import { sendEmail } from "@/lib/emails/send";
 import { inngest } from "@/lib/inngest";
+import { hasBetaAccess, isBetaModeEnabled } from "@/lib/tenant-access";
 
 /**
  * Daily cron job that sends trial lifecycle emails.
  *
- * Sends:
- *  1. 3-day warning  — when trial_ends_at is 3 days away (±12 h window)
- *  2. Expiry notice  — when trial_ends_at has passed and the tenant is still
- *                      in 'trial' status (not yet subscribed / suspended)
- *
- * Both sends are idempotent: the timestamp columns trial_warning_3d_sent_at
- * and trial_expired_email_sent_at prevent double-sends across multiple runs.
+ * BW-02: while BETA_MODE is on, admin-approved (published) tenants do not
+ * receive lockout wording. They get a one-time neutral "you're on the free
+ * beta" note on expiry instead. Unapproved tenants keep the existing emails.
  */
 export const sendTrialEmails = inngest.createFunction(
   {
@@ -23,16 +21,16 @@ export const sendTrialEmails = inngest.createFunction(
   async () => {
     const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "https://app.solohub.nl").replace(/\/$/, "");
     const billingUrl = `${appUrl}/settings/billing`;
+    const betaMode = isBetaModeEnabled();
 
     const now = new Date();
 
     // ── 3-day warning ─────────────────────────────────────────────────────────
-    // Window: trial ends between 2.5 and 3.5 days from now
     const warningWindowStart = new Date(now.getTime() + 2.5 * 24 * 60 * 60 * 1000);
-    const warningWindowEnd   = new Date(now.getTime() + 3.5 * 24 * 60 * 60 * 1000);
+    const warningWindowEnd = new Date(now.getTime() + 3.5 * 24 * 60 * 60 * 1000);
 
     const warningResult = await pool.query(
-      `SELECT id, owner_email, owner_first_name, name, trial_ends_at
+      `SELECT id, owner_email, owner_first_name, name, trial_ends_at, website_status
        FROM tenants
        WHERE tenant_status = 'trial'
          AND trial_ends_at BETWEEN $1 AND $2
@@ -41,9 +39,21 @@ export const sendTrialEmails = inngest.createFunction(
     );
 
     let warningSent = 0;
+    let warningSkippedBeta = 0;
     for (const tenant of warningResult.rows) {
       const email = tenant.owner_email as string | null;
       if (!email) continue;
+
+      // Approved + beta: skip lockout warning entirely.
+      if (
+        hasBetaAccess(
+          { website_status: tenant.website_status as string },
+          betaMode
+        )
+      ) {
+        warningSkippedBeta++;
+        continue;
+      }
 
       const { subject, html } = trialWarningEmail({
         firstName: (tenant.owner_first_name as string | null) ?? (tenant.name as string),
@@ -68,26 +78,35 @@ export const sendTrialEmails = inngest.createFunction(
     }
 
     // ── Expiry notice ─────────────────────────────────────────────────────────
-    // Trigger when trial_ends_at < NOW() and account is still in 'trial' status.
-    // (Subscribed/active tenants are excluded automatically because their status
-    //  switches to 'active' when the Stripe webhook fires.)
     const expiredResult = await pool.query(
-      `SELECT id, owner_email, owner_first_name, name
+      `SELECT id, owner_email, owner_first_name, name, website_status
        FROM tenants
        WHERE tenant_status = 'trial'
          AND trial_ends_at < NOW()
-         AND trial_expired_email_sent_at IS NULL`,
+         AND trial_expired_email_sent_at IS NULL`
     );
 
     let expiredSent = 0;
+    let betaContinueSent = 0;
     for (const tenant of expiredResult.rows) {
       const email = tenant.owner_email as string | null;
       if (!email) continue;
 
-      const { subject, html } = trialExpiredEmail({
-        firstName: (tenant.owner_first_name as string | null) ?? (tenant.name as string),
-        billingUrl,
-      });
+      const firstName =
+        (tenant.owner_first_name as string | null) ?? (tenant.name as string);
+
+      let subject: string;
+      let html: string;
+      if (
+        hasBetaAccess(
+          { website_status: tenant.website_status as string },
+          betaMode
+        )
+      ) {
+        ({ subject, html } = trialBetaContinueEmail({ firstName }));
+      } else {
+        ({ subject, html } = trialExpiredEmail({ firstName, billingUrl }));
+      }
 
       const ok = await sendEmail({
         to: email,
@@ -101,10 +120,19 @@ export const sendTrialEmails = inngest.createFunction(
           `UPDATE tenants SET trial_expired_email_sent_at = NOW() WHERE id = $1`,
           [tenant.id]
         );
-        expiredSent++;
+        if (
+          hasBetaAccess(
+            { website_status: tenant.website_status as string },
+            betaMode
+          )
+        ) {
+          betaContinueSent++;
+        } else {
+          expiredSent++;
+        }
       }
     }
 
-    return { warningSent, expiredSent };
+    return { warningSent, warningSkippedBeta, expiredSent, betaContinueSent };
   }
 );

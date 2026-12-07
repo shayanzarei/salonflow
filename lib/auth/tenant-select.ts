@@ -1,9 +1,10 @@
 /**
  * Explicit tenant column lists for auth/tenant resolution.
  *
- * Never include password_hash. Public selects also exclude Stripe IDs and
- * is_admin. Owner selects may include Stripe IDs (billing portal) and
- * owner_email, but still never password_hash.
+ * Never include password_hash. Public selects exclude is_admin and
+ * owner contact; they do include stripe_subscription_id solely for
+ * server-side entitlement (canAccessPublicWebsite). Owner selects add
+ * billing customer id + owner contact; still never password_hash.
  */
 
 import type { ProfessionalContent } from "@/lib/professional-template";
@@ -33,6 +34,9 @@ export const PUBLIC_TENANT_COLUMNS = [
   "website_status",
   "trial_started_at",
   "trial_ends_at",
+  // Needed for canAccessPublicWebsite (published ∧ paid-or-trial).
+  // Never rendered to customers; server-side entitlement only.
+  "stripe_subscription_id",
   "website_review_submitted_at",
   "website_published_at",
   "website_review_note",
@@ -61,7 +65,7 @@ export const OWNER_TENANT_COLUMNS = [
   "owner_last_name",
   "owner_role",
   "stripe_customer_id",
-  "stripe_subscription_id",
+  // stripe_subscription_id already on PUBLIC_TENANT_COLUMNS (entitlement).
   "email_verified_at",
   "trial_warning_3d_sent_at",
   "trial_expired_email_sent_at",
@@ -91,6 +95,7 @@ export type PublicTenant = {
   website_status: "draft" | "pending_approval" | "published";
   trial_started_at: string | null;
   trial_ends_at: string | null;
+  stripe_subscription_id?: string | null;
   website_review_submitted_at: string | null;
   website_published_at: string | null;
   website_review_note: string | null;

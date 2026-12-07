@@ -74,17 +74,11 @@ export async function getTenant(): Promise<Tenant | null> {
   return (ownerResult.rows[0] as Tenant | undefined) ?? publicTenant;
 }
 
-export function canAccessPublicWebsite(
-  tenant: Pick<Tenant, "website_status" | "tenant_status" | "trial_ends_at">
-): boolean {
-  if (tenant.website_status !== "published") {
-    return false;
-  }
-  if (tenant.tenant_status === "active") {
-    return true;
-  }
-  if (tenant.tenant_status === "trial" && tenant.trial_ends_at) {
-    return new Date(tenant.trial_ends_at) > new Date();
-  }
-  return false;
-}
+export {
+  canAccessPublicWebsite,
+  hasBetaAccess,
+  hasBillingEntitlement,
+  isBetaModeEnabled,
+  resolveAccessState,
+} from "@/lib/tenant-access";
+export type { AccessState } from "@/lib/tenant-access";

@@ -9,6 +9,7 @@ export interface Tenant {
   owner_last_name?: string | null;
   owner_role?: string | null;
   stripe_customer_id?: string | null;
+  /** Present on owner selects; also on public selects for entitlement checks. */
   stripe_subscription_id?: string | null;
   plan_tier: 'solo' | 'hub' | 'agency';
   logo_url: string | null;

@@ -98,7 +98,7 @@ export function autoTitle(
  * Service-aware: pulls 2–3 unique service categories (or service names if
  * categories aren't set), dedupes case-insensitively, and stitches into:
  *   "Book a haircut, color, or styling appointment with Sara Cuts in
- *    Amsterdam. Online booking available 24/7."
+ *    Amsterdam. Book online at your convenience."
  *
  * About-text fallback: if the tenant has filled in `about` but no services,
  * use the first 155 chars of about — it's already the salon's own pitch.
@@ -121,7 +121,7 @@ export function autoDescription(
   const offerings = uniqueOfferings(services);
   if (offerings.length > 0) {
     const list = formatOfferings(offerings);
-    const desc = `Book a ${list} appointment with ${tenant.name}${cityClause}. Online booking available 24/7.`;
+    const desc = `Book a ${list} appointment with ${tenant.name}${cityClause}. Book online at your convenience.`;
     return truncate(desc, DESCRIPTION_BUDGET);
   }
 

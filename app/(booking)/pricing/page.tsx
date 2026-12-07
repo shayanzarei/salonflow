@@ -2,6 +2,7 @@ import MainSitePricingPage from "../../../components/marketing/MainSitePricingPa
 import { getPackageComparisonRows } from "@/config/packages";
 import { getPackages } from "@/lib/packages";
 import { isMainSiteHost } from "@/lib/main-site";
+import { isBetaModeEnabled } from "@/lib/tenant-access";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -17,6 +18,7 @@ export default async function PricingPage() {
     <MainSitePricingPage
       packages={packages}
       comparisonSections={comparisonSections}
+      betaMode={isBetaModeEnabled()}
     />
   );
 }

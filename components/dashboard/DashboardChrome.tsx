@@ -118,7 +118,7 @@ export function DashboardChrome({
             <LanguageSwitcher variant="light" />
           </div>
           <Link
-            href="/"
+            href="/contact"
             onClick={() => setMenuOpen(false)}
             className="mb-1 flex min-h-11 items-center gap-2.5 rounded-md px-3 py-2.5 text-body-sm text-ink-600 hover:bg-ink-50"
           >

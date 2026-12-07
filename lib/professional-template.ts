@@ -90,7 +90,7 @@ export interface ProfessionalContent {
     backgroundImageUrl: string;
   };
   footer: {
-    /** Small line under the footer logo, e.g. "FACE | HAIR | BODY | SKIN". */
+    /** Small line under the footer logo. Empty string hides it. */
     tagline: LocalizedText;
     menuTitle: LocalizedText;
     contactTitle: LocalizedText;
@@ -125,14 +125,14 @@ export const DEFAULT_PROFESSIONAL_CONTENT: ProfessionalContent = {
     contact: { nl: "Contact", en: "Contact" },
   },
   hero: {
-    eyebrow: { nl: "FACE | HAIR | BODY | SKIN", en: "FACE | HAIR | BODY | SKIN" },
-    title: { nl: "Beauty kliniek", en: "Your beauty clinic" },
+    eyebrow: { nl: "AFSPRAKEN", en: "APPOINTMENTS" },
+    title: { nl: "Jouw praktijk", en: "Your practice" },
     ctaLabel: { nl: "Afspraak maken", en: "Book an appointment" },
   },
   about: {
     body: {
-      nl: "Welkom bij onze beauty salon, waar schoonheid perfectie ontmoet! Wij geloven dat iedereen het verdient om er mooi uit te zien en zich fantastisch te voelen. Daarom streven we naar het bieden van hoogwaardige behandelingen aan onze klanten.\n\nOns team van ervaren professionals is gepassioneerd over wat ze doen en trots op de uitzonderlijke resultaten die ze behalen, waardoor onze klanten zich prachtig en vol zelfvertrouwen voelen.",
-      en: "Welcome to our beauty salon, where beauty meets perfection! We believe everyone deserves to look beautiful and feel fantastic. That is why we strive to offer high-quality treatments to our clients.\n\nOur team of experienced professionals is passionate about what they do and proud of the exceptional results they achieve, leaving our clients feeling beautiful and confident.",
+      nl: "Welkom bij onze praktijk. Je boekt online een tijd die jou uitkomt, en je krijgt een bevestiging en een herinnering voor je afspraak.\n\nOns team luistert naar wat je nodig hebt en neemt de tijd voor elke afspraak.",
+      en: "Welcome to our practice. Book a time that works for you online, and you'll get a confirmation and a reminder before your appointment.\n\nOur team listens to what you need and takes the time for each visit.",
     },
   },
   unique: {
@@ -142,16 +142,16 @@ export const DEFAULT_PROFESSIONAL_CONTENT: ProfessionalContent = {
         iconUrl: "",
         title: { nl: "Ervaren professionals", en: "Experienced professionals" },
         body: {
-          nl: "Onze specialisten behoren tot de meest ervaren professionals in de branche. U kunt erop vertrouwen dat u kwalitatieve diensten en prachtige resultaten krijgt.",
-          en: "Our specialists are among the most experienced professionals in the industry. You can count on quality treatments and beautiful results.",
+          nl: "Je krijgt te maken met mensen die hun vak kennen en de tijd nemen voor je afspraak.",
+          en: "You'll see people who know their work and take the time for your appointment.",
         },
       },
       {
         iconUrl: "",
         title: { nl: "Persoonlijke aandacht", en: "Personal attention" },
         body: {
-          nl: "Bij ons staat persoonlijke aandacht centraal. Wij luisteren naar uw wensen en geven u een behandeling op maat zodat u straalt en uw verwachtingen overtreft.",
-          en: "Personal attention is at our core. We listen to your needs and tailor each treatment so you leave glowing and beyond your expectations.",
+          nl: "We luisteren naar wat je nodig hebt en stemmen de afspraak daarop af.",
+          en: "We listen to what you need and shape the appointment around that.",
         },
       },
       {
@@ -193,7 +193,7 @@ export const DEFAULT_PROFESSIONAL_CONTENT: ProfessionalContent = {
     backgroundImageUrl: "",
   },
   footer: {
-    tagline: { nl: "FACE | HAIR | BODY | SKIN", en: "FACE | HAIR | BODY | SKIN" },
+    tagline: { nl: "Afspraken", en: "Appointments" },
     menuTitle: { nl: "Menu", en: "Menu" },
     contactTitle: { nl: "Contact", en: "Contact" },
     serviceTitle: { nl: "Klantenservice", en: "Customer service" },

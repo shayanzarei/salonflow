@@ -88,6 +88,23 @@ export type Messages = {
     leads: string;
     settings: string;
     superAdmin: string;
+    overviewTitle: string;
+    overviewSubtitle: string;
+    totalSalons: string;
+    totalBookings: string;
+    salonBookingRevenue: string;
+    pendingApprovals: string;
+    trialsEnding: string;
+    trialsThrough: string;
+    mrrPaid: string;
+    trialEnds: string;
+    access: string;
+    waitingSince: string;
+    accessPaid: string;
+    accessTrial: string;
+    accessBeta: string;
+    accessExpired: string;
+    accessSuspended: string;
   };
   footer: {
     tagline: string;
@@ -96,7 +113,6 @@ export type Messages = {
     company: string;
     pricing: string;
     demo: string;
-    blog: string;
     faqs: string;
     about: string;
     contact: string;
@@ -177,6 +193,23 @@ const en: Messages = {
     leads: "Leads",
     settings: "Settings",
     superAdmin: "Super Admin",
+    overviewTitle: "Platform overview",
+    overviewSubtitle: "All salons on SoloHub",
+    totalSalons: "Total salons",
+    totalBookings: "Total bookings",
+    salonBookingRevenue: "Salon booking revenue",
+    pendingApprovals: "Pending approvals",
+    trialsEnding: "Trials ending in 7 days",
+    trialsThrough: "Through",
+    mrrPaid: "MRR (paid plans)",
+    trialEnds: "Trial ends",
+    access: "Access",
+    waitingSince: "Waiting since",
+    accessPaid: "Paid",
+    accessTrial: "Trial {n} days",
+    accessBeta: "Beta access",
+    accessExpired: "Expired",
+    accessSuspended: "Suspended",
   },
   footer: {
     tagline: "The operating system for independent professionals.",
@@ -185,7 +218,6 @@ const en: Messages = {
     company: "Company",
     pricing: "Pricing",
     demo: "Book a Demo",
-    blog: "Blog",
     faqs: "FAQs",
     about: "About Us",
     contact: "Contact",
@@ -264,6 +296,23 @@ const nl: Messages = {
     leads: "Leads",
     settings: "Instellingen",
     superAdmin: "Superbeheer",
+    overviewTitle: "Platformoverzicht",
+    overviewSubtitle: "Alle salons op SoloHub",
+    totalSalons: "Salons in totaal",
+    totalBookings: "Boekingen in totaal",
+    salonBookingRevenue: "Omzet uit salonboekingen",
+    pendingApprovals: "Wacht op goedkeuring",
+    trialsEnding: "Proefperiodes die binnen 7 dagen eindigen",
+    trialsThrough: "Tot",
+    mrrPaid: "MRR (betaalde pakketten)",
+    trialEnds: "Proefperiode eindigt",
+    access: "Toegang",
+    waitingSince: "Wacht sinds",
+    accessPaid: "Betaald",
+    accessTrial: "Proefperiode {n} dagen",
+    accessBeta: "Bètatoegang",
+    accessExpired: "Verlopen",
+    accessSuspended: "Opgeschort",
   },
   footer: {
     tagline: "Het besturingssysteem voor zelfstandige professionals.",
@@ -272,7 +321,6 @@ const nl: Messages = {
     company: "Bedrijf",
     pricing: "Prijzen",
     demo: "Demo boeken",
-    blog: "Blog",
     faqs: "FAQ",
     about: "Over ons",
     contact: "Contact",

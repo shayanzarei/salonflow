@@ -283,7 +283,7 @@ function ContentTab({ id, tenant }: { id: string; tenant: Tenant }) {
           name="tagline"
           label="Tagline"
           defaultValue={tenant.tagline ?? ""}
-          placeholder="Where beauty meets craft"
+          placeholder="What you help people with"
           helperText="One-liner shown under the salon name. Also used as a fallback for SEO descriptions."
         />
 
@@ -372,7 +372,7 @@ function CopyTab({ id, tenant }: { id: string; tenant: Tenant }) {
             name="tpl_hero_eyebrow"
             label="Eyebrow"
             defaultValue={tenant.tpl_hero_eyebrow ?? ""}
-            placeholder="Premium Beauty Experience"
+            placeholder="Book an appointment"
             helperText="Small label above the hero H1."
             optionalLabel="optional"
           />
@@ -381,7 +381,7 @@ function CopyTab({ id, tenant }: { id: string; tenant: Tenant }) {
             name="tpl_hero_description"
             label="Description"
             defaultValue={tenant.tpl_hero_description ?? ""}
-            placeholder="Experience luxury treatments tailored to your unique style. Book your appointment seamlessly and discover the ultimate salon experience."
+            placeholder="See available times and book online. You'll get a confirmation and a reminder before your appointment."
             optionalLabel="optional"
             rows={3}
           />
@@ -397,7 +397,7 @@ function CopyTab({ id, tenant }: { id: string; tenant: Tenant }) {
             name="tpl_services_title"
             label="Title"
             defaultValue={tenant.tpl_services_title ?? ""}
-            placeholder="Signature Services"
+            placeholder="Services"
             optionalLabel="optional"
           />
           <Textarea
@@ -405,7 +405,7 @@ function CopyTab({ id, tenant }: { id: string; tenant: Tenant }) {
             name="tpl_services_description"
             label="Description"
             defaultValue={tenant.tpl_services_description ?? ""}
-            placeholder="Tailored treatments designed to enhance your natural beauty and provide ultimate relaxation."
+            placeholder="Choose a service and book a time that works for you."
             optionalLabel="optional"
             rows={2}
           />
@@ -421,7 +421,7 @@ function CopyTab({ id, tenant }: { id: string; tenant: Tenant }) {
             name="tpl_cta_title"
             label="Title"
             defaultValue={tenant.tpl_cta_title ?? ""}
-            placeholder="Ready for your transformation?"
+            placeholder="Ready to book?"
             optionalLabel="optional"
           />
           <Textarea
@@ -429,7 +429,7 @@ function CopyTab({ id, tenant }: { id: string; tenant: Tenant }) {
             name="tpl_cta_description"
             label="Description"
             defaultValue={tenant.tpl_cta_description ?? ""}
-            placeholder="Book your appointment today and let our expert team enhance your natural beauty in our luxurious, relaxing environment."
+            placeholder="Pick a time online. We'll confirm the appointment and remind you before it starts."
             optionalLabel="optional"
             rows={3}
           />
@@ -444,7 +444,7 @@ function CopyTab({ id, tenant }: { id: string; tenant: Tenant }) {
             name="tpl_footer_about"
             label="About paragraph"
             defaultValue={tenant.tpl_footer_about ?? ""}
-            placeholder="Your premium destination for luxury beauty treatments. Experience the perfect blend of expertise and relaxation."
+            placeholder="Appointments, reminders, and a simple way for clients to book online."
             optionalLabel="optional"
             rows={3}
           />

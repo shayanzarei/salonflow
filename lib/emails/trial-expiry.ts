@@ -114,9 +114,10 @@ export function trialWarningEmail({
           <p style="margin:0 0 12px;font-size:13px;font-weight:700;color:#0F172A;font-family:Inter,Arial,Helvetica,sans-serif;">What stays with you when you subscribe</p>
           ${[
             "All your bookings and client history",
-            "Your live booking website",
-            "Automated reminders and confirmations",
-            "Revenue reports and invoicing",
+            "Your online booking site",
+            "Reminders 48h, 24h and 2h before each appointment",
+            "Review requests",
+            "Staff portal",
           ]
             .map(
               (item) =>

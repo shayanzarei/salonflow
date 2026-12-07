@@ -11,9 +11,10 @@ import { computeSlots } from "@/lib/availability";
 import pool from "@/lib/db";
 import { bookableServiceSql } from "@/lib/services/bookable";
 import { getGoogleMapsSearchUrl } from "@/lib/maps";
-import { getServerLocale } from "@/lib/i18n/server";
+import { getServerLocale, getServerTranslations } from "@/lib/i18n/server";
 import { mergeProfessionalContent } from "@/lib/professional-template";
 import { canAccessPublicWebsite, getTenant } from "@/lib/tenant";
+import { isAdminWebsitePreview } from "@/lib/website-preview";
 import { normalizeWebsiteTemplate } from "@/lib/website-templates";
 import { isMainSiteHost } from "@/lib/main-site";
 import { autoDescription, autoTitle } from "@/lib/seo/auto-meta";
@@ -63,7 +64,8 @@ export async function generateMetadata(): Promise<Metadata> {
   // If the tenant exists but the public site is gated off (draft / expired
   // trial / suspended), emit a noindex tag. Browsers will still see it in
   // case our gate ever lets a request through, but Googlebot will skip.
-  if (!canAccessPublicWebsite(tenant)) {
+  const preview = await isAdminWebsitePreview(tenant.website_status, tenant.slug);
+  if (!canAccessPublicWebsite(tenant) && !preview) {
     return { title: "Not found", robots: { index: false, follow: false } };
   }
 
@@ -105,6 +107,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       images: ogImage ? [ogImage] : undefined,
     },
+    ...(preview ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -227,18 +230,22 @@ export default async function BookingHomePage({
   }
 
   const qp = await searchParams;
+  const { t } = await getServerTranslations();
+  const copy = t.website;
   const tenant = await getTenant();
   if (!tenant) notFound();
 
   // Visibility gate: tenant resolved, but is the public site supposed to be
-  // reachable right now? Three states block:
-  //   - website_status !== "published" (still in draft, never approved)
-  //   - tenant_status === "trial" with an expired trial_ends_at
-  //   - tenant_status === "suspended"
-  // Active subs and live trials pass through. We 404 (rather than redirect
+  // reachable right now? canAccessPublicWebsite requires published AND a live
+  // billing entitlement (valid trial XOR paid Stripe subscription). We 404
+  // (rather than redirect
   // to a "site coming soon" page) so search engines that crawl during a
   // suspension don't index a placeholder.
-  if (!canAccessPublicWebsite(tenant)) {
+  const adminPreview = await isAdminWebsitePreview(
+    tenant.website_status,
+    tenant.slug
+  );
+  if (!canAccessPublicWebsite(tenant) && !adminPreview) {
     notFound();
   }
 
@@ -310,11 +317,11 @@ export default async function BookingHomePage({
     tenant.iana_timezone && isValidIanaTimezone(tenant.iana_timezone)
       ? tenant.iana_timezone
       : DEFAULT_FALLBACK_TIMEZONE;
-  const yearsExperience = Math.max(
-    1,
-    new Date().getFullYear() -
-      new Date(tenant.business_started_at ?? tenant.created_at).getFullYear()
-  );
+  const startedAt = tenant.business_started_at ?? tenant.created_at;
+  const yearsExperienceRaw = startedAt
+    ? new Date().getFullYear() - new Date(startedAt).getFullYear()
+    : 0;
+  const yearsExperience = yearsExperienceRaw > 0 ? yearsExperienceRaw : 0;
   const priorityServiceIds = services
     .slice()
     .sort((a, b) => a.duration_mins - b.duration_mins)
@@ -477,7 +484,7 @@ export default async function BookingHomePage({
                   className="text-xs font-medium"
                   style={{ color: brand }}
                 >
-                  {tenant.tpl_hero_eyebrow ?? "Premium Beauty Experience"}
+                  {tenant.tpl_hero_eyebrow ?? copy.publicHeroEyebrow}
                 </span>
               </div>
               <h1 className="mb-4 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-[#0f0f0f] sm:mb-5 sm:text-5xl md:text-[52px] lg:text-[56px]">
@@ -485,15 +492,15 @@ export default async function BookingHomePage({
                   tenant.tagline
                 ) : (
                   <>
-                    Elevate your
+                    {copy.publicHeroTitleLead}
                     <br />
-                    <span style={{ color: brand }}>natural beauty</span>
+                    <span style={{ color: brand }}>{copy.publicHeroTitleAccent}</span>
                   </>
                 )}
               </h1>
               <p className="mb-8 max-w-xl text-[15px] leading-relaxed text-ink-500 sm:mb-9 sm:text-base">
                 {tenant.tpl_hero_description ??
-                  "Experience luxury treatments tailored to your unique style. Book your appointment seamlessly and discover the ultimate salon experience."}
+                  copy.publicHeroBody}
               </p>
               <div className="mb-9 flex w-full max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:gap-3">
                 <a
@@ -554,7 +561,16 @@ export default async function BookingHomePage({
             </div>
 
             <div className="relative min-h-0 w-full">
-              <div className="flex min-h-[220px] h-[min(70vw,340px)] items-center justify-center overflow-hidden rounded-2xl bg-[#f3f0ed] sm:min-h-[280px] sm:h-[360px] md:h-[400px] lg:h-[420px]">
+              <div
+                className="relative flex min-h-[220px] h-[min(70vw,340px)] items-center justify-center overflow-hidden rounded-2xl sm:min-h-[280px] sm:h-[360px] md:h-[400px] lg:h-[420px]"
+                style={
+                  tenant.hero_image_url
+                    ? undefined
+                    : {
+                        background: `linear-gradient(145deg, ${brand} 0%, #1f2937 100%)`,
+                      }
+                }
+              >
                 {tenant.hero_image_url ? (
                   // Tenant-uploaded blob URL; next/image remote patterns vary per deploy.
                   // eslint-disable-next-line @next/next/no-img-element
@@ -564,8 +580,8 @@ export default async function BookingHomePage({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <p className="px-4 text-center text-sm text-[#B8A898]">
-                    Add a hero image in settings
+                  <p className="px-6 text-center text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                    {tenant.name}
                   </p>
                 )}
               </div>
@@ -593,31 +609,60 @@ export default async function BookingHomePage({
         </section>
       )}
 
-      {/* Stats bar — stacked rows on xs; 2×2 sm; 4-col md+ */}
-      <div className="border-y border-ink-100 bg-white py-4 sm:py-8 md:py-10">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
-          <div className="flex flex-col divide-y divide-ink-100 sm:grid sm:grid-cols-2 sm:divide-y-0 sm:gap-x-8 sm:gap-y-10 sm:text-center md:grid-cols-4 md:gap-x-0 md:gap-y-0">
-            {[
-              { value: `${yearsExperience}+`, label: "Years Experience" },
-              { value: `${totalClients.toLocaleString()}+`, label: "Happy Clients" },
-              { value: totalReviews > 0 ? avgRating.toFixed(1) : "0.0", label: "Average Rating" },
-              { value: `${staffList.length}`, label: "Expert Stylists" },
-            ].map((stat, i) => (
+      {/* Stats bar — only non-empty stats (BW-07) */}
+      {(() => {
+        const stats = [
+          yearsExperience > 0
+            ? { value: `${yearsExperience}+`, label: "Years Experience" }
+            : null,
+          totalClients > 0
+            ? {
+                value: `${totalClients.toLocaleString()}+`,
+                label: "Happy Clients",
+              }
+            : null,
+          totalReviews > 0
+            ? { value: avgRating.toFixed(1), label: "Average Rating" }
+            : null,
+          staffList.length > 0
+            ? { value: `${staffList.length}`, label: copy.publicTeamStat }
+            : null,
+        ].filter(Boolean) as { value: string; label: string }[];
+        if (stats.length === 0) return null;
+        return (
+          <div className="border-y border-ink-100 bg-white py-4 sm:py-8 md:py-10">
+            <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
               <div
-                key={stat.label}
-                className={`flex min-w-0 items-center justify-between gap-4 py-4 sm:flex-col sm:justify-start sm:gap-2 sm:py-0 md:px-5 lg:px-6 ${i < 3 ? "md:border-r md:border-ink-100" : ""}`}
+                className={`flex flex-col divide-y divide-ink-100 sm:grid sm:divide-y-0 sm:gap-x-8 sm:gap-y-10 sm:text-center md:gap-x-0 md:gap-y-0 ${
+                  stats.length === 1
+                    ? "sm:grid-cols-1"
+                    : stats.length === 2
+                      ? "sm:grid-cols-2"
+                      : stats.length === 3
+                        ? "sm:grid-cols-3"
+                        : "sm:grid-cols-2 md:grid-cols-4"
+                }`}
               >
-                <p className="shrink-0 text-3xl font-bold tabular-nums tracking-tight text-ink-900 sm:mb-0 sm:text-3xl md:text-4xl">
-                  {stat.value}
-                </p>
-                <p className="max-w-[min(100%,11rem)] text-right text-[11px] font-medium uppercase leading-snug tracking-wide text-ink-500 sm:max-w-none sm:text-center sm:text-xs md:text-[12px] md:tracking-[0.08em]">
-                  {stat.label}
-                </p>
+                {stats.map((stat, i) => (
+                  <div
+                    key={stat.label}
+                    className={`flex min-w-0 items-center justify-between gap-4 py-4 sm:flex-col sm:justify-start sm:gap-2 sm:py-0 md:px-5 lg:px-6 ${
+                      i < stats.length - 1 ? "md:border-r md:border-ink-100" : ""
+                    }`}
+                  >
+                    <p className="shrink-0 text-3xl font-bold tabular-nums tracking-tight text-ink-900 sm:mb-0 sm:text-3xl md:text-4xl">
+                      {stat.value}
+                    </p>
+                    <p className="max-w-[min(100%,11rem)] text-right text-[11px] font-medium uppercase leading-snug tracking-wide text-ink-500 sm:max-w-none sm:text-center sm:text-xs md:text-[12px] md:tracking-[0.08em]">
+                      {stat.label}
+                    </p>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* Services */}
       {sections.section_services && services.length > 0 && (
@@ -637,11 +682,11 @@ export default async function BookingHomePage({
                   Our Services
                 </p>
                 <h2 className="text-balance text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl lg:text-[40px] lg:leading-tight">
-                  {tenant.tpl_services_title ?? "Signature Services"}
+                  {tenant.tpl_services_title ?? copy.publicServicesTitle}
                 </h2>
                 <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-500 sm:text-[15px]">
                   {tenant.tpl_services_description ??
-                    "Tailored treatments designed to enhance your natural beauty and provide ultimate relaxation."}
+                    copy.publicServicesBody}
                 </p>
               </div>
               <a
@@ -930,7 +975,16 @@ export default async function BookingHomePage({
       {sections.section_about && tenant.about && (
         <section id="about" className="bg-[#fafafa] py-12 sm:py-16 md:py-24 lg:py-[100px]">
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 sm:gap-12 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-10 xl:gap-20">
-            <div className="order-2 flex min-h-[220px] items-center justify-center overflow-hidden rounded-2xl bg-[#f0ebe4] sm:min-h-[280px] lg:order-1 lg:min-h-[360px] lg:h-[400px]">
+            <div
+              className="order-2 flex min-h-[220px] items-center justify-center overflow-hidden rounded-2xl sm:min-h-[280px] lg:order-1 lg:min-h-[360px] lg:h-[400px]"
+              style={
+                tenant.about_image_url
+                  ? { background: "#f0ebe4" }
+                  : {
+                      background: `linear-gradient(160deg, ${brand}22 0%, #f0ebe4 100%)`,
+                    }
+              }
+            >
               {tenant.about_image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -938,9 +992,7 @@ export default async function BookingHomePage({
                   alt={`${tenant.name} salon`}
                   className="h-full w-full object-cover"
                 />
-              ) : (
-                <p className="text-sm text-[#B8A898]">Salon photo</p>
-              )}
+              ) : null}
             </div>
             <div className="order-1 min-w-0 lg:order-2">
               <p className="mb-3 text-xs font-medium uppercase tracking-[0.1em] text-ink-500">
@@ -966,11 +1018,11 @@ export default async function BookingHomePage({
               style={{ background: brand }}
             >
               <h2 className="mb-3 text-balance text-2xl font-bold text-white sm:mb-4 sm:text-3xl md:text-4xl lg:text-[40px]">
-                {tenant.tpl_cta_title ?? "Ready for your transformation?"}
+                {tenant.tpl_cta_title ?? copy.publicCtaTitle}
               </h2>
               <p className="mx-auto mb-8 max-w-2xl text-[15px] leading-relaxed text-white/80 sm:mb-9 sm:text-base">
                 {tenant.tpl_cta_description ??
-                  "Book your appointment today and let our expert team enhance your natural beauty in our luxurious, relaxing environment."}
+                  copy.publicCtaBody}
               </p>
 
               <a
@@ -1021,7 +1073,7 @@ export default async function BookingHomePage({
               </div>
               <p className="max-w-xs text-sm leading-relaxed text-ink-500">
                 {tenant.tpl_footer_about ??
-                  "Your premium destination for luxury beauty treatments. Experience the perfect blend of expertise and relaxation."}
+                  copy.publicFooterAbout}
               </p>
               {/* Social links */}
               {(tenant.social_instagram || tenant.social_facebook || tenant.social_tiktok || tenant.social_youtube) && (

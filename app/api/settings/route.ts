@@ -4,6 +4,8 @@ import pool from "@/lib/db";
 import { isSafeHttpUrl } from "@/lib/url-safety";
 import { NextRequest, NextResponse } from "next/server";
 
+// website_status is included for BW-03 access-state derivation on billing.
+
 /**
  * GET /api/settings
  * Returns the current tenant's billing-relevant fields.
@@ -15,6 +17,7 @@ export async function GET() {
   return NextResponse.json({
     plan_tier: tenant.plan_tier,
     tenant_status: tenant.tenant_status,
+    website_status: tenant.website_status ?? null,
     trial_ends_at: tenant.trial_ends_at,
     stripe_customer_id: tenant.stripe_customer_id ?? null,
     stripe_subscription_id: tenant.stripe_subscription_id ?? null,

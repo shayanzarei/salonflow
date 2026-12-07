@@ -1,10 +1,5 @@
 "use client";
 
-import {
-  FacebookIcon,
-  InstagramIcon,
-  YoutubeIcon,
-} from "@/components/ui/Icons";
 import { useLocale } from "@/lib/i18n/context";
 import Link from "next/link";
 
@@ -31,18 +26,7 @@ export default function MainSiteFooter() {
               className="h-14 w-auto"
             />
           </Link>
-          <p className="mb-6 text-sm text-slate-500">{f.tagline}</p>
-          <div className="flex space-x-4 text-slate-400">
-            <a href="#" className="transition-colors hover:text-brand-600">
-              <InstagramIcon className="h-5 w-5" />
-            </a>
-            <a href="#" className="transition-colors hover:text-brand-600">
-              <FacebookIcon className="h-5 w-5" />
-            </a>
-            <a href="#" className="transition-colors hover:text-brand-600">
-              <YoutubeIcon className="h-5 w-5" />
-            </a>
-          </div>
+          <p className="text-sm text-slate-500">{f.tagline}</p>
         </div>
 
         <div>
@@ -72,18 +56,18 @@ export default function MainSiteFooter() {
           <ul className="space-y-3 text-sm text-slate-500">
             <li>
               <Link
-                href="/blog"
-                className="transition-colors hover:text-brand-700"
-              >
-                {f.blog}
-              </Link>
-            </li>
-            <li>
-              <Link
                 href="/faq"
                 className="transition-colors hover:text-brand-700"
               >
                 {f.faqs}
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/contact"
+                className="transition-colors hover:text-brand-700"
+              >
+                {f.contact}
               </Link>
             </li>
           </ul>

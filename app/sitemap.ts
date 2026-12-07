@@ -30,6 +30,7 @@
 import type { MetadataRoute } from "next";
 import pool from "@/lib/db";
 import { isMainSiteHost } from "@/lib/main-site";
+import { isBetaModeEnabled } from "@/lib/tenant-access";
 import { headers } from "next/headers";
 
 // Pages on every tenant subdomain that are safe to advertise. Keep this in
@@ -42,6 +43,7 @@ const TENANT_PUBLIC_PATHS = [
   "/faq",
   "/pricing",
   "/privacy",
+  "/terms",
 ] as const;
 
 // Same list of pages on the main marketing host. We could vary these per
@@ -54,6 +56,7 @@ const MAIN_SITE_PATHS = [
   "/faq",
   "/pricing",
   "/privacy",
+  "/terms",
 ] as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -83,19 +86,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: path === "/" ? 1 : 0.6,
   }));
 
-  // Same predicate as canAccessPublicWebsite() in lib/tenant.ts:
+  // Same predicate as canAccessPublicWebsite() in lib/tenant-access.ts:
   //   website_status = 'published'
-  //   AND tenant_status = 'active' OR (tenant_status='trial' AND trial valid)
-  // We do this in SQL so we don't materialise every tenant in node memory.
+  //   AND not suspended
+  //   AND (paid sub OR valid trial OR beta access for published)
+  const betaMode = isBetaModeEnabled();
   const tenantsRes = await pool.query(
     `SELECT slug, COALESCE(created_at, NOW()) AS last_modified
        FROM tenants
        WHERE website_status = 'published'
+         AND tenant_status <> 'suspended'
          AND (
-              tenant_status = 'active'
-           OR (tenant_status = 'trial' AND trial_ends_at IS NOT NULL AND trial_ends_at > NOW())
+              (tenant_status = 'active'
+                 AND stripe_subscription_id IS NOT NULL
+                 AND btrim(stripe_subscription_id) <> '')
+           OR (tenant_status = 'trial'
+                 AND trial_ends_at IS NOT NULL
+                 AND trial_ends_at > NOW())
+           OR ($1::boolean = true)
          )
-       ORDER BY slug`
+       ORDER BY slug`,
+    [betaMode]
   );
 
   const tenantEntries: MetadataRoute.Sitemap = tenantsRes.rows.map((row) => ({

@@ -1,6 +1,10 @@
 import { requireOwnerTenant } from "@/lib/auth/require-owner-tenant";
 import pool from "@/lib/db";
+import { websiteInReviewEmail } from "@/lib/emails/website-review";
+import { sendEmail } from "@/lib/emails/send";
+import { resolveOwnerLocale } from "@/lib/owner-locale";
 import { sendWhatsAppNotification } from "@/lib/notify/whatsapp";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 export async function POST() {
@@ -11,7 +15,7 @@ export async function POST() {
 
   const [tenantResult, serviceResult, staffResult, salonHoursResult] = await Promise.all([
     pool.query(
-      `SELECT name, tagline, about, address
+      `SELECT name, tagline, about, address, owner_email, owner_first_name, iana_timezone
        FROM tenants
        WHERE id = $1`,
       [tenantId]
@@ -30,7 +34,17 @@ export async function POST() {
     ),
   ]);
 
-  const tenant = tenantResult.rows[0];
+  const tenant = tenantResult.rows[0] as
+    | {
+        name: string;
+        tagline: string | null;
+        about: string | null;
+        address: string | null;
+        owner_email: string | null;
+        owner_first_name: string | null;
+        iana_timezone: string | null;
+      }
+    | undefined;
   const servicesCount = serviceResult.rows[0]?.count ?? 0;
   const staffCount = staffResult.rows[0]?.count ?? 0;
   const workingDaysCount = salonHoursResult.rows[0]?.count ?? 0;
@@ -63,6 +77,27 @@ export async function POST() {
      WHERE id = $1`,
     [tenantId]
   );
+
+  const cookieStore = await cookies();
+  const locale = resolveOwnerLocale({
+    cookieLocale: cookieStore.get("NEXT_LOCALE")?.value,
+    ianaTimezone: tenant.iana_timezone,
+  });
+  const ownerEmail = tenant.owner_email?.trim();
+  if (ownerEmail) {
+    const mail = websiteInReviewEmail({
+      firstName: tenant.owner_first_name?.trim() || tenant.name,
+      locale,
+    });
+    void sendEmail({
+      to: ownerEmail,
+      subject: mail.subject,
+      html: mail.html,
+      from: "SoloHub <hello@solohub.nl>",
+    }).catch((error: unknown) => {
+      console.error("[website-submit] owner email failed", error);
+    });
+  }
 
   void sendWhatsAppNotification(
     [

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/Icons";
 import pool from "@/lib/db";
 import { getTenant } from "@/lib/tenant";
+import { resolveAccessState } from "@/lib/tenant-access";
 import {
   DEFAULT_FALLBACK_TIMEZONE,
   isValidIanaTimezone,
@@ -119,6 +120,10 @@ export default async function DashboardPage() {
   );
   const workingHoursConfigured = salonWorkingDaysCount > 0;
   const publishSubmitted = websiteStatus === "pending_approval";
+  const reviewNote =
+    websiteStatus === "draft" && tenant.website_review_note?.trim()
+      ? tenant.website_review_note.trim()
+      : null;
   const setupComplete =
     profileComplete &&
     categoriesCount > 0 &&
@@ -155,18 +160,9 @@ export default async function DashboardPage() {
   }));
   const completedSteps = setupSteps.filter((s) => s.done).length;
   const progressPct = Math.round((completedSteps / setupSteps.length) * 100);
-  const nowTime = new Date().getTime();
-  const trialDays =
-    tenant.trial_ends_at == null
-      ? 0
-      : Math.max(
-          0,
-          Math.ceil(
-            (new Date(tenant.trial_ends_at).getTime() - nowTime) /
-              (1000 * 60 * 60 * 24)
-          )
-        );
-  const showTrialBanner = trialDays > 0;
+  const access = resolveAccessState(tenant);
+  const showTrialBanner = access.kind === "trial";
+  const trialDays = access.kind === "trial" ? access.daysLeft : 0;
 
   if (websiteStatus !== "published") {
     return (
@@ -229,6 +225,12 @@ export default async function DashboardPage() {
               <p className="mt-1 text-body-sm text-ink-500">
                 Complete these steps to activate your booking page.
               </p>
+              {reviewNote ? (
+                <div className="mt-3 rounded-md border border-warning-200 bg-warning-50 px-3 py-2.5 text-body-sm text-warning-800">
+                  <p className="font-semibold">Review feedback</p>
+                  <p className="mt-1 whitespace-pre-wrap">{reviewNote}</p>
+                </div>
+              ) : null}
             </div>
             <div className="divide-y divide-ink-100">
               {setupSteps.map((step, index) => (

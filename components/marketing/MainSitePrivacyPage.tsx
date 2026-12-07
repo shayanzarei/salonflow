@@ -1,13 +1,22 @@
  "use client";
 
+/**
+ * DRAFT — needs owner review.
+ * Privacy copy should be checked by the owner / counsel before go-live.
+ */
+
 import { Button } from "@/components/ds/Button";
 import { Input } from "@/components/ds/Input";
 import MainSiteFooter from "@/components/marketing/MainSiteFooter";
 import MainSiteHeader from "@/components/marketing/MainSiteHeader";
 import { SearchIcon, ShieldIcon } from "@/components/ui/Icons";
+import { useLocale } from "@/lib/i18n/context";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 export default function MainSitePrivacyPage() {
+  const { locale } = useLocale();
+  const isNl = locale === "nl";
   const [searchQuery, setSearchQuery] = useState("");
   const articleRef = useRef<HTMLElement | null>(null);
 
@@ -169,7 +178,7 @@ export default function MainSitePrivacyPage() {
                   href="#gdpr"
                   className="block pl-4 text-sm text-slate-500 hover:text-slate-800"
                 >
-                  1.3 AVG (GDPR) Compliance
+                  1.3 AVG (GDPR)
                 </a>
                 <a
                   href="#terms"
@@ -211,8 +220,8 @@ export default function MainSitePrivacyPage() {
                 At SoloHub, your privacy isn’t an afterthought—it’s built into
                 the code. We collect the minimum information necessary to help
                 you run your business. We are fully committed to ensuring that
-                your information is secure and protected according to the
-                highest industry and EU standards.
+                your information is handled carefully. You can ask what we
+                hold, or ask us to delete it, from the contact page.
               </p>
 
               <h3
@@ -270,29 +279,29 @@ export default function MainSitePrivacyPage() {
               </ul>
 
               <h3 id="gdpr" className="mb-4 mt-10 text-xl font-bold text-slate-800">
-                1.3 AVG (GDPR) Compliance (The Netherlands)
+                1.3 AVG (GDPR)
               </h3>
-              <p className="mb-4 text-slate-600">
-                Because we are based in the Netherlands, we fully adhere to the
-                AVG (Algemene Verordening Gegevensbescherming). If you are a
-                resident of the European Economic Area (EEA), you have complete
-                control over your data.
+              <p className="mb-8 text-slate-600">
+                {isNl ? (
+                  <>
+                    We volgen de AVG (GDPR). Je kunt een kopie van je gegevens
+                    opvragen of om verwijdering vragen via de{" "}
+                    <Link href="/contact" className="font-medium text-brand-700 underline">
+                      contactpagina
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  <>
+                    We follow the AVG (GDPR). You can request a copy of your
+                    data or ask us to delete it via the{" "}
+                    <Link href="/contact" className="font-medium text-brand-700 underline">
+                      contact page
+                    </Link>
+                    .
+                  </>
+                )}
               </p>
-              <p className="mb-2 font-semibold text-slate-900">Your Rights Include:</p>
-              <ul className="mb-8 list-disc space-y-2 pl-6 text-slate-600">
-                <li>
-                  <strong>The Right to be Forgotten:</strong> You can ask us to
-                  permanently delete your personal data.
-                </li>
-                <li>
-                  <strong>The Right to Portability:</strong> You can request a
-                  copy of the client and booking data you uploaded.
-                </li>
-                <li>
-                  <strong>The Right to Correction:</strong> You can update
-                  inaccurate information in your account settings.
-                </li>
-              </ul>
             </div>
 
             <hr className="my-12 border-slate-200" />

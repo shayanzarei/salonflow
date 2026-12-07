@@ -51,6 +51,7 @@
 | `/api/admin/tenants/template-copy` | POST | admin | `requireAdmin()` |
 | `/api/admin/tenants/website-status` | POST | admin | `requireAdmin()` |
 | `/api/admin/uploads` | POST | admin | `requireAdmin()` — ProfessionalContentForm |
+| `/api/admin/website-preview` | GET | admin | `requireAdmin()` — signed redirect onto a draft or pending site |
 | `/api/auth/[...nextauth]` | GET, POST | public | NextAuth |
 | `/api/auth/forgot-password` | POST | public | |
 | `/api/auth/resend-verification` | POST | public | |

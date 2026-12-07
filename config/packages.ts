@@ -336,6 +336,7 @@ export const PACKAGE_ENTITLEMENTS: readonly EntitlementDefinition[] = [
     defaultValues: { solo: true, hub: true, agency: true },
   },
   {
+    // not offered — hidden from public pricing (BW-04)
     key: "custom_domain",
     type: "boolean",
     label: "Custom domain",
@@ -386,6 +387,7 @@ export const PACKAGE_ENTITLEMENTS: readonly EntitlementDefinition[] = [
     cardLabel: "Priority Email Support",
   },
   {
+    // not offered — hidden from public pricing (BW-04)
     key: "dedicated_account_manager",
     type: "boolean",
     label: "Dedicated account manager",
@@ -402,6 +404,7 @@ export const PACKAGE_ENTITLEMENTS: readonly EntitlementDefinition[] = [
     defaultValues: { solo: true, hub: true, agency: true },
   },
   {
+    // not offered — hidden from public pricing (BW-04)
     key: "sla_guarantee",
     type: "boolean",
     label: "SLA guarantee",
@@ -420,8 +423,14 @@ export const FEATURED_CARD_KEYS: readonly PackageEntitlementKey[] = [
   "staff_portal",
   "automated_reminder_emails",
   "customer_segmentation",
-  "custom_domain",
   "priority_email_support",
+] as const;
+
+/** Hidden from public pricing comparison until the feature exists (BW-04). */
+export const MARKETING_HIDDEN_ENTITLEMENT_KEYS: readonly PackageEntitlementKey[] = [
+  "custom_domain",
+  "dedicated_account_manager",
+  "sla_guarantee",
 ] as const;
 
 export const PACKAGE_COMPARISON_CATEGORIES = Array.from(
@@ -453,9 +462,12 @@ export function getPackageCardBullets(pkg: ResolvedPackage) {
 }
 
 export function getPackageComparisonRows(packages: ResolvedPackage[]) {
+  const hidden = new Set(MARKETING_HIDDEN_ENTITLEMENT_KEYS);
   return PACKAGE_COMPARISON_CATEGORIES.map((category) => ({
     category,
-    rows: PACKAGE_ENTITLEMENTS.filter((item) => item.category === category).map((item) => ({
+    rows: PACKAGE_ENTITLEMENTS.filter(
+      (item) => item.category === category && !hidden.has(item.key)
+    ).map((item) => ({
       key: item.key,
       label: item.label,
       values: Object.fromEntries(

@@ -1,5 +1,6 @@
 export const WEBSITE_TEMPLATES = [
-  { id: "signuture", label: "Signuture (current)" },
+  // id stays "signuture": it is stored on tenants. Renaming it needs a migration.
+  { id: "signuture", label: "Signature (current)" },
   { id: "luxe", label: "Luxe" },
   { id: "minimalist", label: "Minimalist" },
   { id: "urban", label: "Urban" },

@@ -60,8 +60,10 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 - No business-type field on tenants, so one neutral set is used for every practice (en + nl via the locale cookie).
 - Verified: `studio-test-almere.localhost:3000` (empty template fields) shows “Book an appointment” in en and “Maak een afspraak” / “Diensten” / “Klaar om te boeken?” with `NEXT_LOCALE=nl`. Page text has no “Premium Beauty”, luxury treatments, or “Expert Stylists”.
 
-### BW-18: Client records and notes — IN PROGRESS (2026-12-07)
-- Notes can contain health data. Export and delete on the client page include those notes.
+### BW-18: Client records and notes — FIXED (2026-12-07)
+- A salon has one client record. New bookings match an existing client by email (ignoring case), then by phone. Notes can be linked to a visit and a service and show on the next visit. Notes can contain health data. Export and delete on the client page include those notes.
+- Verified on `studio-test-almere`: two bookings for Anna Case (`Anna.Case.bw18@example.com` and `anna.case.bw18@example.com`, 10 Dec 2026 09:00 and 11:00) created one client. A note on the 09:00 visit ("Colour 7.1 + 6% developer, 30 min") is visible on the 11:00 booking as the owner and in the staff portal. The public site, confirm, success, cancel, and review pages do not show it.
+- Unit tests: email/phone matching, backfill grouping, staff cannot edit another staff member's note, another tenant gets 404, delete clears contact fields and notes.
 
 ### BW-17: Flexible appointment start times — FIXED (2026-12-07)
 - Start times step by the salon's interval (default 15 minutes; or 30, 60, or the service length). A service buffer blocks the calendar after the appointment and stays inside working hours. It is not shown to clients. Owners can skip the buffer on a manual booking; a real overlap still conflicts.

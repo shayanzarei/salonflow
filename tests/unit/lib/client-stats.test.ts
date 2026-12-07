@@ -27,7 +27,7 @@ describe("visit and next appointment", () => {
     expect(isVisit("confirmed", end, now)).toBe(true);
     expect(isVisit("cancelled", end, now)).toBe(false);
     expect(isVisit("completed", end, now)).toBe(true);
-    expect(isNextAppointment("pending", end, now)).toBe(false);
+    expect(isNextAppointment("pending", start, now)).toBe(false);
   });
 
   it("never reports a negative day count for a future instant", () => {

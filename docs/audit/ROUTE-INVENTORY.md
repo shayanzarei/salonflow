@@ -72,6 +72,9 @@
 | `/api/categories` | GET, POST | owner | |
 | `/api/categories/delete` | POST | owner | |
 | `/api/clients/search` | GET | owner | |
+| `/api/clients/[id]` | POST | owner | contact update; staff and other tenants get 404 |
+| `/api/client-notes` | GET, POST | owner+staff | tenant-scoped; staff only for clients they have booked |
+| `/api/client-notes/[id]` | PATCH, DELETE | owner+staff | staff may change only their own notes |
 | `/api/contact` | POST | public | |
 | `/api/dashboard/website/submit` | POST | owner | |
 | `/api/demo-bookings` | GET, POST | public | |

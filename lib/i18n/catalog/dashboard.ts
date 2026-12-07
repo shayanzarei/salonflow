@@ -64,6 +64,32 @@ export type DashboardCustomersSection = {
   today: string;
   oneDayAgo: string;
   daysAgoTemplate: string;
+  searchPlaceholder: string;
+  colNoShows: string;
+  notesTitle: string;
+  addNote: string;
+  noteBody: string;
+  noteForVisit: string;
+  noteForService: string;
+  noteNone: string;
+  saveNote: string;
+  editNote: string;
+  deleteNote: string;
+  authorOwner: string;
+  showAll: string;
+  showLess: string;
+  addNoteForVisit: string;
+  contactTitle: string;
+  saveContact: string;
+  visitHistory: string;
+  noVisits: string;
+  noNotes: string;
+  exportData: string;
+  deleteClient: string;
+  deleteClientConfirm: string;
+  deleteClientHelp: string;
+  optional: string;
+  backToClients: string;
 };
 
 export type DashboardReportsSection = {
@@ -192,6 +218,32 @@ export const dashboardEn: DashboardSection = {
     today: "Today",
     oneDayAgo: "1 day ago",
     daysAgoTemplate: "{n} days ago",
+    searchPlaceholder: "Search name, email, or phone",
+    colNoShows: "No-shows",
+    notesTitle: "Notes",
+    addNote: "Add note",
+    noteBody: "Note",
+    noteForVisit: "For visit",
+    noteForService: "For service",
+    noteNone: "None",
+    saveNote: "Save note",
+    editNote: "Edit",
+    deleteNote: "Delete",
+    authorOwner: "Owner",
+    showAll: "Show all",
+    showLess: "Show less",
+    addNoteForVisit: "Add note for this visit",
+    contactTitle: "Contact details",
+    saveContact: "Save contact",
+    visitHistory: "Visit history",
+    noVisits: "No visits yet.",
+    noNotes: "No notes yet.",
+    exportData: "Export data",
+    deleteClient: "Delete client",
+    deleteClientConfirm: "Delete this client and their notes? Bookings stay on the calendar with the name removed.",
+    deleteClientHelp: "Notes can contain health details. Export and delete include those notes.",
+    optional: "Optional",
+    backToClients: "All clients",
   },
   reports: {
     loading: "Loading revenue data…",
@@ -314,6 +366,32 @@ export const dashboardNl: DashboardSection = {
     today: "Vandaag",
     oneDayAgo: "1 dag geleden",
     daysAgoTemplate: "{n} dagen geleden",
+    searchPlaceholder: "Zoek op naam, e-mail of telefoon",
+    colNoShows: "Niet verschenen",
+    notesTitle: "Notities",
+    addNote: "Notitie toevoegen",
+    noteBody: "Notitie",
+    noteForVisit: "Bij bezoek",
+    noteForService: "Bij dienst",
+    noteNone: "Geen",
+    saveNote: "Notitie opslaan",
+    editNote: "Bewerken",
+    deleteNote: "Verwijderen",
+    authorOwner: "Eigenaar",
+    showAll: "Alles tonen",
+    showLess: "Minder tonen",
+    addNoteForVisit: "Notitie voor dit bezoek",
+    contactTitle: "Contactgegevens",
+    saveContact: "Contact opslaan",
+    visitHistory: "Bezoekgeschiedenis",
+    noVisits: "Nog geen bezoeken.",
+    noNotes: "Nog geen notities.",
+    exportData: "Gegevens exporteren",
+    deleteClient: "Klant verwijderen",
+    deleteClientConfirm: "Deze klant en de notities verwijderen? Afspraken blijven in de agenda staan, zonder naam.",
+    deleteClientHelp: "Notities kunnen gezondheidsgegevens bevatten. Export en verwijderen nemen die notities mee.",
+    optional: "Optioneel",
+    backToClients: "Alle klanten",
   },
   reports: {
     loading: "Omzetgegevens laden…",

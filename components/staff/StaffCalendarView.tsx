@@ -1,5 +1,6 @@
 "use client";
 
+import VisitNotes from "@/components/dashboard/VisitNotes";
 import { Avatar } from "@/components/ds/Avatar";
 import { XIcon } from "@/components/ui/Icons";
 import { useState } from "react";
@@ -15,6 +16,8 @@ interface Booking {
    * into the wrong day for staff members travelling abroad.
    */
   booking_start_utc: string;
+  client_id: string | null;
+  service_id: string;
   service_name: string;
   duration_mins: number;
   price: number;
@@ -208,6 +211,24 @@ export default function StaffCalendarView({
                   </div>
                 ))}
               </div>
+              {selectedBooking.client_id ? (
+                <div className="mt-4 max-h-80 overflow-y-auto border-t border-gray-100 pt-3">
+                  <VisitNotes
+                    clientId={selectedBooking.client_id}
+                    bookingId={selectedBooking.id}
+                    serviceId={selectedBooking.service_id}
+                    serviceName={selectedBooking.service_name}
+                    visitLabel={new Date(selectedBooking.booking_start_utc).toLocaleString("en-US", {
+                      timeZone: tenantZone,
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
+                    staffId={selectedBooking.staff_id}
+                    tenantZone={tenantZone}
+                    canModerate={false}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

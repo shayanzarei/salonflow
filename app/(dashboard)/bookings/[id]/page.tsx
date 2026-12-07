@@ -3,13 +3,17 @@ import { Badge } from "@/components/ds/Badge";
 import { Button } from "@/components/ds/Button";
 import { Card } from "@/components/ds/Card";
 import EditBookingForm from "@/components/dashboard/EditBookingForm";
+import VisitNotes from "@/components/dashboard/VisitNotes";
 import { CalendarIcon, ClockIcon, MapPinIcon, ScissorsIcon, TrashIcon, UserIcon } from "@/components/ui/Icons";
 import pool from "@/lib/db";
 import { getTenant } from "@/lib/tenant";
 import {
   DEFAULT_FALLBACK_TIMEZONE,
+  formatInZone,
   isValidIanaTimezone,
 } from "@/lib/timezone";
+import { bcp47ForLocale } from "@/lib/i18n/locale-format";
+import { getServerTranslations } from "@/lib/i18n/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -19,6 +23,7 @@ export default async function BookingDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const { locale, t } = await getServerTranslations();
   const tenant = await getTenant();
   if (!tenant) notFound();
 
@@ -251,6 +256,29 @@ export default async function BookingDetailPage({
               ))}
             </div>
           </Card>
+
+          {booking.client_id ? (
+            <Card variant="outlined">
+              <h2 className="mb-3 text-body font-semibold text-ink-900">
+                {t.dashboard.customers.notesTitle}
+              </h2>
+              <VisitNotes
+                clientId={booking.client_id}
+                bookingId={booking.id}
+                serviceId={booking.service_id}
+                serviceName={booking.service_name}
+                visitLabel={formatInZone(
+                  bookedAtUtc,
+                  tenantZone,
+                  { dateStyle: "medium", timeStyle: "short" },
+                  bcp47ForLocale(locale)
+                )}
+                staffId={null}
+                tenantZone={tenantZone}
+                canModerate
+              />
+            </Card>
+          ) : null}
 
           {/* Appointment details card */}
           <Card variant="outlined">

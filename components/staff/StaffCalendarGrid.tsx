@@ -1,5 +1,6 @@
 "use client";
 
+import VisitNotes from "@/components/dashboard/VisitNotes";
 import { Avatar } from "@/components/ds/Avatar";
 import { CalendarIcon, ClockIcon, ScissorsIcon, SearchIcon, XIcon } from "@/components/ui/Icons";
 import { salonLocalParts } from "@/lib/timezone";
@@ -17,6 +18,8 @@ interface Booking {
    * off-by-N hours in the grid.
    */
   booking_start_utc: string;
+  client_id: string | null;
+  service_id: string;
   service_name: string;
   duration_mins: number;
   price: number;
@@ -558,6 +561,24 @@ export default function StaffCalendarGrid({
                 </div>
               ))}
             </div>
+            {selectedBooking.client_id ? (
+              <div style={{ marginTop: 16, maxHeight: 320, overflowY: "auto" }}>
+                <VisitNotes
+                  clientId={selectedBooking.client_id}
+                  bookingId={selectedBooking.id}
+                  serviceId={selectedBooking.service_id}
+                  serviceName={selectedBooking.service_name}
+                  visitLabel={new Date(selectedBooking.booking_start_utc).toLocaleString("en-US", {
+                    timeZone: tenantZone,
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                  staffId={selectedBooking.staff_id}
+                  tenantZone={tenantZone}
+                  canModerate={false}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
       )}

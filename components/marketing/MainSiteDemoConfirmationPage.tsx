@@ -13,9 +13,23 @@ import {
   ListCheckIcon,
   VideoIcon,
 } from "@/components/ui/Icons";
+import { meetingProviderLabel } from "@/lib/demo-slots";
+import {
+  DEFAULT_FALLBACK_TIMEZONE,
+  formatInZone,
+  formatWithZoneLabel,
+} from "@/lib/timezone";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
+
+type DemoBookingView = {
+  scheduled_for: string;
+  meeting_link: string | null;
+  duration_mins: number;
+  current_tools?: string | null;
+  biggest_challenge?: string | null;
+};
 
 export default function MainSiteDemoConfirmationPage() {
   const searchParams = useSearchParams();
@@ -25,18 +39,26 @@ export default function MainSiteDemoConfirmationPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [hasPrepDetails, setHasPrepDetails] = useState(false);
+  const [booking, setBooking] = useState<DemoBookingView | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    async function loadExistingPrepDetails() {
-      if (!bookingId) return;
-      const res = await fetch(`/api/demo-bookings/${bookingId}`, { cache: "no-store" });
-      if (!res.ok) return;
-      const json = (await res.json()) as {
-        current_tools?: string | null;
-        biggest_challenge?: string | null;
-      };
+    async function loadBooking() {
+      if (!bookingId) {
+        setLoadError("Booking reference is missing.");
+        return;
+      }
+      const res = await fetch(`/api/demo-bookings/${bookingId}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        if (!cancelled) setLoadError("Could not load this demo booking.");
+        return;
+      }
+      const json = (await res.json()) as DemoBookingView;
       if (!cancelled) {
+        setBooking(json);
         const tools = json.current_tools ?? "";
         const challenge = json.biggest_challenge ?? "";
         setCurrentTools(tools);
@@ -44,7 +66,7 @@ export default function MainSiteDemoConfirmationPage() {
         setHasPrepDetails(Boolean(tools.trim() || challenge.trim()));
       }
     }
-    loadExistingPrepDetails();
+    loadBooking();
     return () => {
       cancelled = true;
     };
@@ -119,33 +141,64 @@ export default function MainSiteDemoConfirmationPage() {
               <div>
                 <h2 className="mb-6 text-2xl font-bold text-slate-900">Demo Details</h2>
                 <div className="space-y-6">
-                  <div className="flex items-start">
-                    <div className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50">
-                      <CalendarIcon className="h-5 w-5 text-slate-600" />
-                    </div>
-                    <div className="ml-4">
-                      <p className="mb-1 text-sm text-slate-500">Date</p>
-                      <p className="font-semibold text-slate-900">Monday, October 16, 2023</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start">
-                    <div className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50">
-                      <ClockIcon className="h-5 w-5 text-slate-600" />
-                    </div>
-                    <div className="ml-4">
-                      <p className="mb-1 text-sm text-slate-500">Time</p>
-                      <p className="font-semibold text-slate-900">11:30 AM - 12:00 PM (CET/CEST)</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start">
-                    <div className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50">
-                      <VideoIcon className="h-5 w-5 text-slate-600" />
-                    </div>
-                    <div className="ml-4">
-                      <p className="mb-1 text-sm text-slate-500">Location</p>
-                      <p className="font-semibold text-slate-900">Google Meet link provided in email</p>
-                    </div>
-                  </div>
+                  {loadError ? (
+                    <p className="text-sm text-red-700">{loadError}</p>
+                  ) : null}
+                  {!booking && !loadError ? (
+                    <p className="text-sm text-slate-500">Loading demo details…</p>
+                  ) : null}
+                  {booking ? (
+                    <>
+                      <div className="flex items-start">
+                        <div className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50">
+                          <CalendarIcon className="h-5 w-5 text-slate-600" />
+                        </div>
+                        <div className="ml-4">
+                          <p className="mb-1 text-sm text-slate-500">Date</p>
+                          <p className="font-semibold text-slate-900">
+                            {formatInZone(
+                              new Date(booking.scheduled_for),
+                              DEFAULT_FALLBACK_TIMEZONE,
+                              {
+                                weekday: "long",
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric",
+                              }
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start">
+                        <div className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50">
+                          <ClockIcon className="h-5 w-5 text-slate-600" />
+                        </div>
+                        <div className="ml-4">
+                          <p className="mb-1 text-sm text-slate-500">Time</p>
+                          <p className="font-semibold text-slate-900">
+                            {formatWithZoneLabel(
+                              new Date(booking.scheduled_for),
+                              DEFAULT_FALLBACK_TIMEZONE
+                            )}
+                            {booking.duration_mins
+                              ? ` · ${booking.duration_mins} min`
+                              : ""}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start">
+                        <div className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50">
+                          <VideoIcon className="h-5 w-5 text-slate-600" />
+                        </div>
+                        <div className="ml-4">
+                          <p className="mb-1 text-sm text-slate-500">Location</p>
+                          <p className="font-semibold text-slate-900">
+                            {meetingProviderLabel(booking.meeting_link)}
+                          </p>
+                        </div>
+                      </div>
+                    </>
+                  ) : null}
                 </div>
 
                 <div className="mt-8 border-t border-slate-100 pt-8">

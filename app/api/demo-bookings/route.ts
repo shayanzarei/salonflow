@@ -1,23 +1,14 @@
 import pool from "@/lib/db";
 import { generateDemoMeetingLink } from "@/lib/demo-meeting-links";
+import {
+  DEMO_SLOT_OPTIONS,
+  DEMO_TIMEZONE,
+  isDemoSlotInPast,
+} from "@/lib/demo-slots";
 import { demoBookingConfirmationEmail } from "@/lib/emails/demo-booking-confirmation";
 import { sendEmail } from "@/lib/emails/send";
 import { sendWhatsAppNotification } from "@/lib/notify/whatsapp";
-import { DEFAULT_FALLBACK_TIMEZONE } from "@/lib/timezone";
 import { NextRequest, NextResponse } from "next/server";
-
-const SLOT_OPTIONS = [
-  { value: "09:00", label: "9:00 AM" },
-  { value: "09:30", label: "9:30 AM" },
-  { value: "10:00", label: "10:00 AM" },
-  { value: "11:30", label: "11:30 AM" },
-  { value: "13:00", label: "1:00 PM" },
-  { value: "14:30", label: "2:30 PM" },
-  { value: "16:00", label: "4:00 PM" },
-] as const;
-// Demo bookings are slotted into SoloHub's own calendar, so they live in the
-// company's office zone (sourced from the timezone helper).
-const DEMO_TIMEZONE = DEFAULT_FALLBACK_TIMEZONE;
 
 function isValidDate(value: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -57,11 +48,15 @@ export async function GET(req: NextRequest) {
   );
 
   const reserved = new Set<string>(reservedResult.rows.map((row) => row.slot as string));
-  const slots = SLOT_OPTIONS.map((slot) => ({
-    value: slot.value,
-    label: slot.label,
-    isAvailable: !reserved.has(slot.value),
-  }));
+  const now = new Date();
+  const slots = DEMO_SLOT_OPTIONS.map((slot) => {
+    const past = isDemoSlotInPast(date, slot.value, now);
+    return {
+      value: slot.value,
+      label: slot.label,
+      isAvailable: !reserved.has(slot.value) && !past,
+    };
+  });
 
   return NextResponse.json({ date, slots });
 }
@@ -95,8 +90,14 @@ export async function POST(req: NextRequest) {
     if (!isValidDate(scheduledDate) || !isValidTime(scheduledTime)) {
       return NextResponse.json({ error: "Invalid date or time format" }, { status: 400 });
     }
-    if (!SLOT_OPTIONS.some((slot) => slot.value === scheduledTime)) {
+    if (!DEMO_SLOT_OPTIONS.some((slot) => slot.value === scheduledTime)) {
       return NextResponse.json({ error: "Selected time is not offered" }, { status: 400 });
+    }
+    if (isDemoSlotInPast(scheduledDate, scheduledTime)) {
+      return NextResponse.json(
+        { error: "That time has already passed. Please pick a later slot." },
+        { status: 400 }
+      );
     }
 
     const conflictResult = await pool.query(
@@ -196,4 +197,3 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Failed to create demo booking" }, { status: 500 });
   }
 }
-

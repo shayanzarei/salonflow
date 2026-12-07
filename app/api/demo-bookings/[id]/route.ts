@@ -13,7 +13,8 @@ export async function GET(_: NextRequest, { params }: Params) {
   }
 
   const result = await pool.query(
-    `SELECT id, current_tools, biggest_challenge
+    `SELECT id, scheduled_for, meeting_link, duration_mins, focus_area,
+            current_tools, biggest_challenge
      FROM demo_bookings
      WHERE id = $1
      LIMIT 1`,

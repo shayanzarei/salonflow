@@ -28,10 +28,8 @@ Working-tree note: BW-01 fixed on `cursor/bill01-website-approval` (website appr
 ### BW-05: Dead links — FIXED (2026-12-07)
 - Verified: `/terms` 200 (draft placeholders); footer blog link removed; signup terms → `/terms`; dashboard Help → `/contact` 200. Other crawl note: footer social icons still `href="#"`.
 
-### BW-06: Demo booking shows fake data and accepts past times
-- `/book-demo/confirmation` shows a hardcoded "Monday, October 16, 2023, 11:30 AM" instead of the booked slot.
-- The page says "Google Meet link provided in email"; the stored link is Jitsi (`meet.jit.si`). The email is correct (shows the real date).
-- Slots earlier today are offered and accepted. Booked 09:00 at 15:38 the same day.
+### BW-06: Demo booking shows fake data and accepts past times — FIXED (2026-12-07)
+- Verified: confirmation shows real date/time + Jitsi label; GET marks today’s past slots unavailable; POST `09:00` today → 400. Screenshot `tmp/bill01-artifacts/bw06-confirmation.png`.
 
 ### BW-07: Public salon site shows setup leftovers to customers
 - "Add a hero image in settings" is rendered in the public hero when no image is set.

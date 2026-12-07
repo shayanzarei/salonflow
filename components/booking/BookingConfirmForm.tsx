@@ -98,7 +98,7 @@ export default function BookingConfirmForm({
         return;
       }
 
-      // UX-03: race/conflict — send the customer back for fresh slots.
+      // UX-03: race/conflict / slot no longer offered — send back for fresh slots.
       if (res.status === 409) {
         const params = new URLSearchParams();
         params.set("conflict", "1");
@@ -108,10 +108,10 @@ export default function BookingConfirmForm({
         return;
       }
 
-      setErrorMessage(
+      const message =
         (body && typeof body.error === "string" && body.error) ||
-          labels.genericError
-      );
+        labels.genericError;
+      setErrorMessage(message);
       setIsSubmitting(false);
     } catch {
       // Network failure, request aborted, etc.
@@ -138,7 +138,15 @@ export default function BookingConfirmForm({
           aria-live="polite"
           className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700"
         >
-          {errorMessage}
+          <p className="m-0">{errorMessage}</p>
+          <p className="mt-2 mb-0">
+            <a
+              href={`/book/time?service=${encodeURIComponent(serviceId)}&staff=${encodeURIComponent(staffId)}`}
+              className="font-semibold underline underline-offset-2"
+            >
+              Choose another time
+            </a>
+          </p>
         </div>
       ) : null}
 
